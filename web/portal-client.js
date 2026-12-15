@@ -13,7 +13,36 @@ const DEFAULT_FIREBASE_CONFIG = {
   measurementId: 'G-8FGVTYNF3C',
 };
 
-const format = u => (u ? { id: u.uid, email: u.email, emailVerified: u.emailVerified } : null);
+const OperationType = Object.freeze({
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  LIST: 'list',
+  GET: 'get',
+  WRITE: 'write',
+});
+
+const format = u => (u ? {
+  id: u.uid,
+  email: u.email,
+  displayName: u.displayName || '',
+  emailVerified: u.emailVerified,
+} : null);
+
+const iso = ts => (ts?.toDate ? ts.toDate().toISOString() : (typeof ts === 'string' ? ts : null));
+
+function docRow(snapshot) {
+  if (!snapshot.exists()) return null;
+  const data = snapshot.data();
+  return {
+    ...data,
+    id: snapshot.id,
+    createdAt: iso(data.createdAt),
+  };
+}
+
+const sortCreatedDesc = (a, b) =>
+  String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')) || a.id.localeCompare(b.id);
 
 function validConfig(c) {
   if (!c || typeof c !== 'object') return false;
@@ -47,17 +76,24 @@ async function portalConfig() {
   return configRequest;
 }
 
-function loadCore() {
-  if (!sdkRequest) {
-    sdkRequest = Promise.all([
+function loadCore(includeFirestore) {
+  const key = includeFirestore ? 'full' : 'auth';
+  if (!sdkRequest) sdkRequest = new Map();
+  if (!sdkRequest.has(key)) {
+    const imports = [
       import(SDK + 'firebase-app.js'),
       import(SDK + 'firebase-auth.js'),
-    ]).catch(e => {
-      sdkRequest = null;
-      throw e;
-    });
+    ];
+    if (includeFirestore) imports.push(import(SDK + 'firebase-firestore-lite.js'));
+    sdkRequest.set(
+      key,
+      Promise.all(imports).catch(e => {
+        sdkRequest.delete(key);
+        throw e;
+      })
+    );
   }
-  return sdkRequest;
+  return sdkRequest.get(key);
 }
 
 function initAnalytics(app) {
@@ -89,7 +125,9 @@ async function createClient(mode) {
     };
   }
 
-  const [config, [appAPI, a]] = await Promise.all([portalConfig(), loadCore()]);
+  const useFirestore = mode === 'owner';
+  const [config, modules] = await Promise.all([portalConfig(), loadCore(useFirestore)]);
+  const [appAPI, a, f] = modules;
   const name = 'ravy-' + mode;
   const app = appAPI.getApps().find(existing => existing.name === name)
     ?? appAPI.initializeApp(config.firebaseConfig, name);
@@ -102,6 +140,11 @@ async function createClient(mode) {
   });
 
   const badAuth = (code, extra = {}) => Object.assign(new Error(code), { code, ...extra });
+
+  const requiredUser = () => {
+    if (!auth.currentUser?.emailVerified) throw badAuth('auth/email-unverified');
+    return auth.currentUser;
+  };
 
   const getUser = async () => {
     await auth.authStateReady();
@@ -176,8 +219,179 @@ async function createClient(mode) {
     });
   };
 
+  if (!useFirestore) {
+    return {
+      authOnly: true,
+      storageEnabled: false,
+      getUser,
+      isAdmin,
+      signup,
+      signin,
+      signinWithGoogle,
+      reset,
+      signout: () => a.signOut(auth),
+      onSignedOut,
+    };
+  }
+
+  const firestore = f.getFirestore(app);
+
+  const handleFirestoreError = (error, operationType, path) => {
+    const current = auth.currentUser;
+    const errInfo = {
+      error: error instanceof Error ? error.message : String(error),
+      authInfo: {
+        userId: current?.uid ?? null,
+        email: current?.email ?? null,
+        emailVerified: current?.emailVerified ?? null,
+        isAnonymous: current?.isAnonymous ?? null,
+        tenantId: current?.tenantId ?? null,
+        providerInfo: current?.providerData?.map(provider => ({
+          providerId: provider.providerId ?? null,
+          email: provider.email ?? null,
+        })) || [],
+      },
+      operationType,
+      path,
+    };
+    console.error('Firestore Error: ', JSON.stringify(errInfo));
+    const wrapped = new Error(JSON.stringify(errInfo));
+    wrapped.code = error?.code;
+    throw wrapped;
+  };
+
+  const userRef = uid => f.doc(firestore, 'users', uid);
+  const userCollection = (uid, sub) => f.collection(firestore, 'users', uid, sub);
+  const userDoc = (uid, sub, id) => f.doc(firestore, 'users', uid, sub, id);
+
+  const ensureUserDoc = async () => {
+    const u = requiredUser();
+    const path = `users/${u.uid}`;
+    try {
+      const ref = userRef(u.uid);
+      const snap = await f.getDoc(ref);
+      if (snap.exists()) return docRow(snap);
+      const displayName = (u.displayName || (u.email ? u.email.split('@')[0] : 'Workspace User')).slice(0, 100);
+      await f.setDoc(ref, {
+        displayName,
+        email: u.email || '',
+        plan: 'free',
+        createdAt: f.serverTimestamp(),
+      });
+      const created = await f.getDoc(ref);
+      return docRow(created) || {
+        id: u.uid,
+        displayName,
+        email: u.email || '',
+        plan: 'free',
+        createdAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('the client is offline')) {
+        console.error('Please check your Firebase configuration.');
+      }
+      return handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  };
+
+  const listSubcollection = async (uid, sub) => {
+    const path = `users/${uid}/${sub}`;
+    try {
+      const snap = await f.getDocs(f.query(userCollection(uid, sub), f.limit(200)));
+      return snap.docs.map(docRow).sort(sortCreatedDesc);
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.LIST, path);
+    }
+  };
+
+  const listWorkspace = async () => {
+    const u = requiredUser();
+    const [folders, files, notes, teamMembers] = await Promise.all([
+      listSubcollection(u.uid, 'folders'),
+      listSubcollection(u.uid, 'files'),
+      listSubcollection(u.uid, 'notes'),
+      listSubcollection(u.uid, 'teamMembers'),
+    ]);
+    return { folders, files, notes, teamMembers };
+  };
+
+  const createFolder = async ({ name }) => {
+    const u = requiredUser();
+    const id = crypto.randomUUID();
+    const path = `users/${u.uid}/folders/${id}`;
+    try {
+      const ref = userDoc(u.uid, 'folders', id);
+      await f.setDoc(ref, {
+        name,
+        createdAt: f.serverTimestamp(),
+      });
+      const snap = await f.getDoc(ref);
+      return docRow(snap) || { id, name, createdAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  };
+
+  const createFile = async ({ name, folderId, size }) => {
+    const u = requiredUser();
+    const id = crypto.randomUUID();
+    const path = `users/${u.uid}/files/${id}`;
+    try {
+      const ref = userDoc(u.uid, 'files', id);
+      const payload = {
+        name,
+        size,
+        createdAt: f.serverTimestamp(),
+      };
+      if (folderId) payload.folderId = folderId;
+      await f.setDoc(ref, payload);
+      const snap = await f.getDoc(ref);
+      return docRow(snap) || { id, name, size, ...(folderId ? { folderId } : {}), createdAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  };
+
+  const createNote = async ({ title, content }) => {
+    const u = requiredUser();
+    const id = crypto.randomUUID();
+    const path = `users/${u.uid}/notes/${id}`;
+    try {
+      const ref = userDoc(u.uid, 'notes', id);
+      const payload = {
+        title,
+        createdAt: f.serverTimestamp(),
+      };
+      if (content) payload.content = content;
+      await f.setDoc(ref, payload);
+      const snap = await f.getDoc(ref);
+      return docRow(snap) || { id, title, ...(content ? { content } : {}), createdAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  };
+
+  const createMember = async ({ name, role }) => {
+    const u = requiredUser();
+    const id = crypto.randomUUID();
+    const path = `users/${u.uid}/teamMembers/${id}`;
+    try {
+      const ref = userDoc(u.uid, 'teamMembers', id);
+      const payload = {
+        name,
+        createdAt: f.serverTimestamp(),
+      };
+      if (role) payload.role = role;
+      await f.setDoc(ref, payload);
+      const snap = await f.getDoc(ref);
+      return docRow(snap) || { id, name, ...(role ? { role } : {}), createdAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  };
+
   return {
-    authOnly: true,
+    authOnly: false,
     storageEnabled: false,
     getUser,
     isAdmin,
@@ -187,5 +401,11 @@ async function createClient(mode) {
     reset,
     signout: () => a.signOut(auth),
     onSignedOut,
+    ensureUserDoc,
+    listWorkspace,
+    createFolder,
+    createFile,
+    createNote,
+    createMember,
   };
 }

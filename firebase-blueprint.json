@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "User Account",
+      "description": "Authenticated user workspace account metadata.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "plan": { "type": "string", "enum": ["free", "pro", "team"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "email", "plan", "createdAt"]
+    },
+    "UserFolder": {
+      "title": "User Folder",
+      "description": "Folder owned by a user for organizing file metadata.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdAt"]
+    },
+    "UserFile": {
+      "title": "User File",
+      "description": "File metadata owned by a user.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "folderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "size": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "size", "createdAt"]
+    },
+    "UserNote": {
+      "title": "User Note",
+      "description": "Personal workspace note owned by a user.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "content": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "createdAt"]
+    },
+    "UserTeamMember": {
+      "title": "User Team Member",
+      "description": "Team member entry managed within a user workspace.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Per-user workspace root document."
+    },
+    "/users/{uid}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/UserFolder" },
+      "description": "Folders belonging to the authenticated user."
+    },
+    "/users/{uid}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/UserFile" },
+      "description": "File metadata records belonging to the authenticated user."
+    },
+    "/users/{uid}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/UserNote" },
+      "description": "Notes belonging to the authenticated user."
+    },
+    "/users/{uid}/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/UserTeamMember" },
+      "description": "Team members belonging to the authenticated user."
+    }
+  }
+}

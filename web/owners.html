@@ -21,7 +21,7 @@
  <header class="portal-intro">
   <p class="eyebrow">RAVY FOR BUSINESSES</p>
   <h1 id="portal-title">List your business on RAVY.</h1>
-  <p id="portal-intro">Reach students looking for a place to stay, daily meals or local services. Create your account and submit a listing for review.</p>
+  <p id="portal-intro">Reach students looking for a place to stay, daily meals or local services. Create your account and manage your workspace.</p>
  </header>
  <p id="portal-status" class="portal-notice" role="status" aria-live="polite">Loading owner tools…</p>
  <section id="portal-auth" class="portal-panel portal-narrow" aria-labelledby="auth-heading" hidden>
@@ -29,7 +29,7 @@
   <form id="owner-auth-form" method="post" class="portal-form">
    <label>Email address<input type="email" id="owner-email" name="email" maxlength="254" autocomplete="email" required></label>
    <label id="owner-password-label">Password<input type="password" id="owner-password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="owner-password-help"></label>
-   <p id="owner-password-help" class="portal-help">Use at least 8 characters. You’ll confirm your email before submitting a listing.</p>
+   <p id="owner-password-help" class="portal-help">Use at least 8 characters.</p>
    <button class="primary" id="owner-auth-submit" type="submit">Create account</button>
   </form>
   <div class="portal-actions portal-auth-links">
@@ -46,57 +46,97 @@
    <button class="primary" type="button" id="verify-login-btn">Login</button>
   </div>
  </section>
- <section id="portal-profile" class="portal-panel portal-narrow" aria-labelledby="profile-heading" hidden>
-  <h2 id="profile-heading">Owner contact details</h2>
-  <p>Only you and authorized RAVY staff can see these details. We use them to contact you about your listings.</p>
-  <form id="owner-profile-form" method="post" class="portal-form">
-   <label>Owner name<input type="text" name="name" minlength="2" maxlength="100" autocomplete="name" required></label>
-   <label>Phone number<input type="tel" name="phone" maxlength="25" autocomplete="tel" placeholder="+91" required aria-describedby="profile-phone-help"></label>
-   <p class="portal-help" id="profile-phone-help">Use a number where RAVY can reach you.</p>
-   <label>Account email<input type="email" id="profile-email" autocomplete="email" readonly></label>
-   <div class="portal-actions"><button type="submit" class="primary">Save contact details</button><button type="button" id="portal-profile-cancel" class="outline" hidden>Back</button></div>
-  </form>
- </section>
  <section id="portal-dashboard" aria-labelledby="dashboard-heading" hidden>
   <header class="portal-section-head">
-   <div><p class="eyebrow">OWNER DASHBOARD</p><h2 id="dashboard-heading" tabindex="-1">Your listings</h2></div>
-   <div class="portal-actions"><button type="button" class="outline" id="edit-owner-profile">Edit contact details</button><button type="button" class="primary" id="new-listing">Add listing</button></div>
+   <div><p class="eyebrow">WORKSPACE DASHBOARD</p><h2 id="dashboard-heading" tabindex="-1">Your workspace</h2></div>
+   <div class="portal-actions"><span id="workspace-plan-pill" class="portal-pill">Free plan</span></div>
   </header>
-  <div id="portal-listings" class="portal-list"></div>
-  <section class="portal-panel portal-enquiries" aria-labelledby="enquiries-heading">
-   <div class="portal-section-head"><div><p class="eyebrow">STUDENT ENQUIRIES</p><h2 id="enquiries-heading">Your enquiries</h2></div><button type="button" class="outline" id="refresh-enquiries">Refresh</button></div>
-   <p class="portal-help">View enquiries for your listings and mark them as contacted or closed.</p>
-   <div id="portal-enquiry-list" class="portal-list"></div>
-  </section>
- </section>
- <section id="portal-editor" class="portal-panel" aria-labelledby="editor-heading" hidden>
-  <header class="portal-section-head"><div><p class="eyebrow">BUSINESS DETAILS</p><h2 id="editor-heading" tabindex="-1">Add a listing</h2></div><button type="button" class="outline" id="back-to-dashboard">Back to listings</button></header>
-  <p>Submitted listings start as <strong>Pending Verification</strong>. Changes to a published listing send it back for review, so it won’t be public until it is approved again.</p>
-  <form id="owner-listing-form" method="post" class="portal-form">
-   <div class="portal-fields">
-    <label>Business name<input type="text" name="business_name" minlength="2" maxlength="120" required></label>
-    <label>Category<select name="category" required><option value="">Choose a category</option><option value="housing">Hostel / PG</option><option value="food">Mess / Tiffin</option><option value="student-services">Student services</option><option value="other">Other</option></select></label>
-    <label>City<select name="city" required><option value="">Choose a city</option><option value="navi-mumbai">Navi Mumbai</option><option value="mumbai">Mumbai</option><option value="pune">Pune</option><option value="bengaluru">Bengaluru</option></select></label>
-    <label>Locality<input type="text" name="locality" minlength="2" maxlength="120" placeholder="e.g., Viman Nagar" required></label>
-    <label class="portal-span">Public business address<input type="text" name="address" minlength="5" maxlength="300" placeholder="Use your business address, not your private home address" required></label>
-    <label>Starting price (₹)<input type="number" name="price_inr" min="0" max="10000000" step="0.01" inputmode="decimal" required></label>
-    <label>Pricing unit<select name="price_unit" required><option value="per_month">Per month</option><option value="per_day">Per day</option><option value="per_meal">Per meal</option><option value="per_service">Per service</option></select></label>
-    <label>Availability<select name="availability" required><option value="ask">Ask to confirm</option><option value="available">Available</option><option value="limited">Limited availability</option><option value="unavailable">Currently unavailable</option></select></label>
-    <label>Amenities<input type="text" name="amenities" maxlength="500" placeholder="Wi-Fi, laundry, meals (separate by commas)"></label>
-    <label class="portal-span">Description<textarea name="description" minlength="10" maxlength="2000" rows="5" aria-describedby="description-help" required></textarea></label>
+  <div class="portal-stack">
+   <div class="portal-stats" aria-label="Workspace summary">
+    <article class="portal-stat-card"><p class="eyebrow">FOLDERS</p><p class="portal-stat-value" id="stat-folders">0</p></article>
+    <article class="portal-stat-card"><p class="eyebrow">FILES</p><p class="portal-stat-value" id="stat-files">0</p></article>
+    <article class="portal-stat-card"><p class="eyebrow">NOTES</p><p class="portal-stat-value" id="stat-notes">0</p></article>
+    <article class="portal-stat-card"><p class="eyebrow">TEAM MEMBERS</p><p class="portal-stat-value" id="stat-members">0</p></article>
    </div>
-   <p class="portal-help" id="description-help">Say what the starting price covers and mention extra charges. Don’t add private numbers or email addresses.</p>
-   <fieldset class="portal-photo-fieldset">
-    <legend>Business photos</legend>
-    <div class="portal-photo-list" id="owner-photo-list"></div>
-    <label id="owner-photo-input-label">Add photos<input type="file" id="owner-photo-input" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photos-help"></label>
-    <p id="photos-help" class="portal-help">Up to 6 JPEG, PNG or WebP photos, 5 MB each. Photos are private to owners and RAVY reviewers.</p>
-    <label class="portal-check" id="photo-consent-label" hidden><input type="checkbox" name="photo_consent"> I have permission to share these photos with RAVY for review.</label>
-   </fieldset>
-   <div class="portal-actions"><button type="submit" class="primary" id="submit-owner-listing">Submit for review</button><button type="button" class="outline" id="cancel-owner-listing">Cancel</button></div>
-  </form>
+   <section class="portal-panel" aria-labelledby="files-heading">
+    <div class="portal-section-head">
+     <div><p class="eyebrow">FILE METADATA</p><h3 id="files-heading">My Files</h3><p class="portal-help" id="files-count-label">0 folders · 0 files</p></div>
+     <div class="portal-actions">
+      <button type="button" class="outline" id="btn-new-folder">New Folder</button>
+      <button type="button" class="primary" id="btn-add-file">Add File</button>
+     </div>
+    </div>
+    <div id="workspace-files" class="portal-list"></div>
+   </section>
+   <section class="portal-panel" aria-labelledby="notes-heading">
+    <div class="portal-section-head">
+     <div><p class="eyebrow">WORKSPACE NOTES</p><h3 id="notes-heading">My Notes</h3><p class="portal-help" id="notes-count-label">0 notes</p></div>
+     <div class="portal-actions">
+      <button type="button" class="primary" id="btn-new-note">New Note</button>
+     </div>
+    </div>
+    <div id="workspace-notes" class="portal-notes-grid"></div>
+   </section>
+   <section class="portal-panel" aria-labelledby="members-heading">
+    <div class="portal-section-head">
+     <div><p class="eyebrow">COLLABORATORS</p><h3 id="members-heading">Team Members</h3><p class="portal-help" id="members-count-label">0 members</p></div>
+     <div class="portal-actions">
+      <button type="button" class="primary" id="btn-add-member">Add Member</button>
+     </div>
+    </div>
+    <div id="workspace-members" class="portal-list"></div>
+   </section>
+  </div>
  </section>
 </main>
-<footer class="wrap sitefoot portal-foot"><p>RAVY · A local student marketplace</p><a href="/">Back to marketplace</a></footer>
+<dialog id="modal-new-folder" class="portal-modal" aria-labelledby="modal-folder-title">
+ <div class="portal-section-head"><h2 id="modal-folder-title">New Folder</h2></div>
+ <p id="folder-modal-error" class="portal-notice" data-kind="error" role="alert" hidden></p>
+ <form id="form-new-folder" method="post" class="portal-form" novalidate>
+  <label>Folder name<input type="text" id="folder-name" name="name" maxlength="80" placeholder="e.g., Agreements" required></label>
+  <div class="portal-actions">
+   <button type="button" class="outline" id="folder-modal-cancel">Cancel</button>
+   <button type="submit" class="primary" id="folder-modal-submit">Create</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="modal-add-file" class="portal-modal" aria-labelledby="modal-file-title">
+ <div class="portal-section-head"><h2 id="modal-file-title">Add File</h2></div>
+ <p id="file-modal-error" class="portal-notice" data-kind="error" role="alert" hidden></p>
+ <form id="form-add-file" method="post" class="portal-form" novalidate>
+  <label>File name<input type="text" id="file-name" name="name" maxlength="120" placeholder="e.g., Floor-Plan.pdf" required></label>
+  <label>Folder (optional)<select id="file-folder" name="folderId"><option value="">No folder (Root)</option></select></label>
+  <label>Size<input type="text" id="file-size" name="size" maxlength="40" placeholder="e.g., 2.4 MB" required></label>
+  <div class="portal-actions">
+   <button type="button" class="outline" id="file-modal-cancel">Cancel</button>
+   <button type="submit" class="primary" id="file-modal-submit">Create</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="modal-new-note" class="portal-modal" aria-labelledby="modal-note-title">
+ <div class="portal-section-head"><h2 id="modal-note-title">New Note</h2></div>
+ <p id="note-modal-error" class="portal-notice" data-kind="error" role="alert" hidden></p>
+ <form id="form-new-note" method="post" class="portal-form" novalidate>
+  <label>Title<input type="text" id="note-title" name="title" maxlength="120" placeholder="e.g., Move-in checklist" required></label>
+  <label>Content (optional)<textarea id="note-content" name="content" rows="4" maxlength="2000" placeholder="Write your note here…"></textarea></label>
+  <div class="portal-actions">
+   <button type="button" class="outline" id="note-modal-cancel">Cancel</button>
+   <button type="submit" class="primary" id="note-modal-submit">Create</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="modal-add-member" class="portal-modal" aria-labelledby="modal-member-title">
+ <div class="portal-section-head"><h2 id="modal-member-title">Add Member</h2></div>
+ <p id="member-modal-error" class="portal-notice" data-kind="error" role="alert" hidden></p>
+ <form id="form-add-member" method="post" class="portal-form" novalidate>
+  <label>Member name<input type="text" id="member-name" name="name" maxlength="100" placeholder="e.g., Aarav Patel" required></label>
+  <label>Role (optional)<input type="text" id="member-role" name="role" maxlength="80" placeholder="e.g., Operations Manager"></label>
+  <div class="portal-actions">
+   <button type="button" class="outline" id="member-modal-cancel">Cancel</button>
+   <button type="submit" class="primary" id="member-modal-submit">Create</button>
+  </div>
+ </form>
+</dialog>
+<footer class="wrap sitefoot portal-foot"><p>RAVY · Workspace dashboard</p><a href="/">Back to marketplace</a></footer>
 </body>
 </html>

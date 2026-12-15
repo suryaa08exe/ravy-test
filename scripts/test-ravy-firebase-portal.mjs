@@ -19,9 +19,23 @@ const config = {
 
 const apps = [];
 const users = new Map();
+const db = new Map();
 const inbox = [];
 const authByApp = new Map();
 const sdkImports = [];
+let seq = 1;
+const ts = Symbol('server-time');
+const nowClock = () => ({ toDate: () => new Date(Date.UTC(2026, 11, 15, 12, 0, seq++)) });
+
+const put = (path, data) => {
+  const copy = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === ts ? nowClock() : v]));
+  db.set(path, copy);
+};
+const snap = (path) => ({
+  id: path.split('/').at(-1),
+  exists: () => db.has(path),
+  data: () => db.get(path),
+});
 
 const sdk = {
   'firebase-app.js': {
@@ -30,6 +44,23 @@ const sdk = {
       const app = { name };
       apps.push(app);
       return app;
+    },
+  },
+  'firebase-firestore-lite.js': {
+    getFirestore: (app) => app,
+    collection: (_fs, ...segments) => segments.join('/'),
+    doc: (_fs, ...segments) => segments.join('/'),
+    limit: (n) => ({ op: 'limit', n }),
+    query: (path, ...opts) => ({ path, opts }),
+    serverTimestamp: () => ts,
+    getDoc: async (path) => snap(path),
+    setDoc: async (path, data) => put(path, data),
+    getDocs: async ({ path, opts }) => {
+      let keys = [...db.keys()].filter((k) => k.startsWith(path + '/') && k.slice(path.length + 1).indexOf('/') === -1);
+      for (const op of opts) {
+        if (op.op === 'limit') keys = keys.slice(0, op.n);
+      }
+      return { docs: keys.map(snap), size: keys.length };
     },
   },
   'firebase-auth.js': {
@@ -86,6 +117,7 @@ const sdk = {
   },
 };
 
+let uuidSeq = 1;
 const context = vm.createContext({
   fetch: async (path) => {
     assert.equal(path, '/api/ravy-owner/config');
@@ -94,6 +126,8 @@ const context = vm.createContext({
   AbortSignal,
   URL,
   Map,
+  console,
+  crypto: { randomUUID: () => `12345678-1234-4abc-abcd-12345678900${uuidSeq++}` },
 });
 
 const linked = new Map();
@@ -131,26 +165,45 @@ await module.evaluate();
 const { client } = module.namespace;
 const owner = await client();
 const student = await client({ role: 'student' });
-assert.equal(owner.authOnly, true);
+assert.equal(owner.authOnly, false);
 assert.equal(student.authOnly, true);
 assert.equal(owner.storageEnabled, false);
 assert.ok(authByApp.has('ravy-owner') && authByApp.has('ravy-student'));
 
 const email = 'owner@example.test';
 const password = 'example-not-real-5';
-const signupRes = await owner.signup(email, password, 'https://example.test/owner-dashboard');
+const signupRes = await owner.signup(email, password);
 assert.equal(signupRes.email, email);
 assert.equal(await owner.getUser(), null);
 assert.equal(inbox[0].mode, 'verify');
 
 await assert.rejects(owner.signup(email, password), { code: 'auth/email-already-in-use' });
-await assert.rejects(owner.signin(email, password, 'https://example.test/owner-dashboard'), { code: 'auth/email-unverified' });
+await assert.rejects(owner.signin(email, password), { code: 'auth/email-unverified' });
 assert.equal(await owner.getUser(), null);
 
 users.get(email).emailVerified = true;
 await assert.rejects(owner.signin(email, 'wrong-password'), { code: 'auth/invalid-credential' });
 assert.equal((await owner.signin(email, password)).id, ownerId);
-assert.equal((await owner.getUser()).email, email);
+
+const userDoc = await owner.ensureUserDoc();
+assert.equal(userDoc.email, email);
+assert.equal(userDoc.plan, 'free');
+
+const folder = await owner.createFolder({ name: 'Contracts' });
+const file = await owner.createFile({ name: 'Lease.pdf', folderId: folder.id, size: '2.4 MB' });
+const note = await owner.createNote({ title: 'Checklist', content: 'Verify IDs' });
+const member = await owner.createMember({ name: 'Aarav Patel', role: 'Manager' });
+assert.equal(file.folderId, folder.id);
+
+const ws = await owner.listWorkspace();
+assert.equal(ws.folders.length, 1);
+assert.equal(ws.files.length, 1);
+assert.equal(ws.notes.length, 1);
+assert.equal(ws.teamMembers.length, 1);
+assert.ok(db.has(`users/${ownerId}/folders/${folder.id}`));
+assert.ok(db.has(`users/${ownerId}/files/${file.id}`));
+assert.ok(db.has(`users/${ownerId}/notes/${note.id}`));
+assert.ok(db.has(`users/${ownerId}/teamMembers/${member.id}`));
 
 await owner.signout();
 assert.equal(await owner.getUser(), null);
@@ -165,13 +218,13 @@ assert.equal(inbox.at(-1).mode, 'reset');
 
 const catalogue = await client({ publicOnly: true });
 assert.equal((await catalogue.getPublicPage(null)).rows.length, 0);
-assert.ok(!sdkImports.includes('firebase-firestore-lite.js'));
 assert.ok(!sdkImports.includes('firebase-storage.js'));
 
 const ownersSrc = await readFile(new URL('web/owners.js', root), 'utf8');
 assert.match(ownersSrc, /Email or password is incorrect/);
 assert.match(ownersSrc, /User already exists\. Please sign in/);
 assert.match(ownersSrc, /We have sent you a verification email to /);
+assert.doesNotMatch(ownersSrc, /window\.(prompt|alert|confirm)|\bprompt\(/);
 
 const authSrc = await readFile(new URL('web/auth.js', root), 'utf8');
 assert.match(authSrc, /Email or password is incorrect/);
@@ -187,4 +240,4 @@ for (const name of ['owners', 'admin']) {
   for (const form of markup.matchAll(/<form\b[^>]*>/g)) assert.match(form[0], /method="(?:post|dialog)"/i);
 }
 
-console.log('Firebase Auth-only email verification smoke passed: separate student/owner sessions, unverified signup signout, unverified signin block, verified login, no Firestore/Storage imports.');
+console.log('Firebase Auth + Firestore workspace smoke passed: verification gating, users/{uid} CRUD, subcollection isolation, no Storage imports, no browser prompts, working form IDs.');

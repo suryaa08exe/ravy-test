@@ -15,6 +15,11 @@ service cloud.firestore {
       return verified() && request.auth.uid == ownerId;
     }
 
+    function isValidId(value) {
+      return value is string && value.size() >= 1 && value.size() <= 128 &&
+        value.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     function uuid(value) {
       return value is string &&
         value.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
@@ -26,6 +31,48 @@ service cloud.firestore {
 
     function exactly(map, keys) {
       return map.keys().hasOnly(keys) && map.keys().hasAll(keys);
+    }
+
+    function userDocShape(d) {
+      return exactly(d, ['displayName', 'email', 'plan', 'createdAt']) &&
+        text(d.displayName, 1, 100) &&
+        text(d.email, 3, 254) &&
+        d.email == request.auth.token.get('email', '') &&
+        d.plan in ['free', 'pro', 'team'] &&
+        d.createdAt is timestamp;
+    }
+
+    function folderShape(d) {
+      return exactly(d, ['name', 'createdAt']) &&
+        text(d.name, 1, 80) &&
+        d.createdAt is timestamp;
+    }
+
+    function fileShape(d, uid) {
+      return d.keys().hasAll(['name', 'size', 'createdAt']) &&
+        d.keys().hasOnly(['name', 'folderId', 'size', 'createdAt']) &&
+        text(d.name, 1, 120) &&
+        text(d.size, 1, 40) &&
+        d.createdAt is timestamp &&
+        (!('folderId' in d) || d.folderId == null ||
+          (isValidId(d.folderId) &&
+            exists(/databases/$(database)/documents/users/$(uid)/folders/$(d.folderId))));
+    }
+
+    function noteShape(d) {
+      return d.keys().hasAll(['title', 'createdAt']) &&
+        d.keys().hasOnly(['title', 'content', 'createdAt']) &&
+        text(d.title, 1, 120) &&
+        (!('content' in d) || text(d.content, 0, 2000)) &&
+        d.createdAt is timestamp;
+    }
+
+    function memberShape(d) {
+      return d.keys().hasAll(['name', 'createdAt']) &&
+        d.keys().hasOnly(['name', 'role', 'createdAt']) &&
+        text(d.name, 1, 100) &&
+        (!('role' in d) || text(d.role, 0, 80)) &&
+        d.createdAt is timestamp;
     }
 
     function listingPath(id) {
@@ -121,6 +168,69 @@ service cloud.firestore {
     function stillPrivateAfter(id) {
       let listing = getAfter(listingPath(id)).data;
       return listing.status != 'approved' && (admin() || own(listing.owner_id));
+    }
+
+    match /users/{uid} {
+      allow get: if own(uid);
+      allow list: if false;
+      allow create: if own(uid) && userDocShape(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if own(uid) && userDocShape(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+
+      match /folders/{folderId} {
+        allow get: if own(uid) && isValidId(folderId);
+        allow list: if own(uid);
+        allow create: if own(uid) && isValidId(folderId) &&
+          folderShape(request.resource.data) &&
+          request.resource.data.createdAt == request.time;
+        allow update: if own(uid) && isValidId(folderId) &&
+          folderShape(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if own(uid) && isValidId(folderId);
+      }
+
+      match /files/{fileId} {
+        allow get: if own(uid) && isValidId(fileId);
+        allow list: if own(uid);
+        allow create: if own(uid) && isValidId(fileId) &&
+          fileShape(request.resource.data, uid) &&
+          request.resource.data.createdAt == request.time;
+        allow update: if own(uid) && isValidId(fileId) &&
+          fileShape(request.resource.data, uid) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'folderId', 'size']) &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if own(uid) && isValidId(fileId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if own(uid) && isValidId(noteId);
+        allow list: if own(uid);
+        allow create: if own(uid) && isValidId(noteId) &&
+          noteShape(request.resource.data) &&
+          request.resource.data.createdAt == request.time;
+        allow update: if own(uid) && isValidId(noteId) &&
+          noteShape(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'content']) &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if own(uid) && isValidId(noteId);
+      }
+
+      match /teamMembers/{memberId} {
+        allow get: if own(uid) && isValidId(memberId);
+        allow list: if own(uid);
+        allow create: if own(uid) && isValidId(memberId) &&
+          memberShape(request.resource.data) &&
+          request.resource.data.createdAt == request.time;
+        allow update: if own(uid) && isValidId(memberId) &&
+          memberShape(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'role']) &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if own(uid) && isValidId(memberId);
+      }
     }
 
     match /ravy_owner_profiles/{id} {
