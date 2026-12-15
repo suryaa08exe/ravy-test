@@ -1,11 +1,14 @@
-<div align="center">
+# RAVY Marketplace
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+RAVY is a student marketplace across Mumbai, Navi Mumbai, Pune and Bengaluru. This
+repository is the portable Vercel + Firebase edition. It starts from the
+existing RAVY site and preserves the city directory, college search, housing,
+food, events, logo, and the existing limits on vendor contact details.
 
-  <h1>Built with AI Studio</h2>
+Run `npm test` to build and check the hosting routes. No Firebase credentials
+or cloud project are needed for those hosting checks. See [deployment](DEPLOY.md)
+for account setup, billing, and the staged launch checklist.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
-
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+This is **source only**: it contains no Firebase private keys, real user
+accounts, support records or vendor lead spreadsheet. Keep the GitHub
+repository private and make only the verified website public.

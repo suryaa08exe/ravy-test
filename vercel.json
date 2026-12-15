@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public-build",
+  "trailingSlash": false,
+  "rewrites": [
+    {"source": "/", "destination": "/api/ravy?route=home"},
+    {"source": "/list-your-business", "destination": "/api/ravy?route=registration"},
+    {"source": "/owner-dashboard", "destination": "/api/ravy?route=owners"},
+    {"source": "/ravy-admin", "destination": "/api/ravy?route=admin"},
+    {"source": "/api/ravy-owner/config", "destination": "/api/ravy?route=config"},
+    {"source": "/api/support/status", "destination": "/api/ravy?route=supportStatus"},
+    {"source": "/api/support/chat", "destination": "/api/ravy?route=supportChat"},
+    {"source": "/api/support/callback", "destination": "/api/ravy?route=supportCallback"},
+    {"source": "/support-inbox", "destination": "/api/ravy?route=supportInbox"}
+  ]
+}

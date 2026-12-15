@@ -1,0 +1,11 @@
+import {copyFile,mkdir,readdir,readFile,rm,writeFile} from 'node:fs/promises';
+const entries=['index.html','owners.html','admin.html'];
+const files=(await readdir('web')).filter(p=>p!=='supabase-sdk.js'&&/^[a-zA-Z0-9_.-]+\.(?:js|mjs|css|svg|webp|png|woff2)$/.test(p)).sort();
+await rm('public-build',{recursive:true,force:true});
+await mkdir('public-build',{recursive:true});
+await mkdir('dist/server',{recursive:true});
+for(const file of files)await copyFile('web/'+file,'public-build/'+file);
+const markup=Object.fromEntries(await Promise.all(entries.map(async path=>['/'+path,await readFile('web/'+path,'utf-8')])));
+const data=(await readFile('web/data.js','utf8')).replace(/^export const /gm,'const ');
+const handler=await readFile('worker/support.mjs','utf-8');
+await writeFile('dist/server/index.js','const ASSETS='+JSON.stringify(markup)+';\n'+data+'\n'+handler);

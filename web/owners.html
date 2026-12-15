@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#101012">
+ <meta name="robots" content="noindex, nofollow">
+ <title>List your business | RAVY</title>
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="stylesheet" href="/style.css">
+ <link rel="stylesheet" href="/portal.css">
+ <script type="module" src="/owners.js"></script>
+</head>
+<body class="ravy-portal">
+<a class="skip" href="#portal-main">Skip to owner tools</a>
+<header class="sitehead"><div class="wrap headinner portal-head">
+ <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
+ <div class="head-actions"><a class="head-owner" href="/#explore">Student marketplace</a><button type="button" class="outline" id="portal-sign-out" hidden>Sign out</button></div>
+</div></header>
+<main class="wrap portal-main" id="portal-main">
+ <header class="portal-intro">
+  <p class="eyebrow">RAVY FOR BUSINESSES</p>
+  <h1 id="portal-title">List your business on RAVY.</h1>
+  <p id="portal-intro">Reach students looking for a place to stay, daily meals or local services. Create your account and submit a listing for review.</p>
+ </header>
+ <p id="portal-status" class="portal-notice" role="status" aria-live="polite">Loading owner tools…</p>
+ <section id="portal-auth" class="portal-panel portal-narrow" aria-labelledby="auth-heading" hidden>
+  <h2 id="auth-heading">Create your owner account</h2>
+  <form id="owner-auth-form" method="post" class="portal-form">
+   <label>Email address<input type="email" id="owner-email" name="email" maxlength="254" autocomplete="email" required></label>
+   <label id="owner-password-label">Password<input type="password" id="owner-password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="owner-password-help"></label>
+   <p id="owner-password-help" class="portal-help">Use at least 8 characters. You’ll confirm your email before submitting a listing.</p>
+   <button class="primary" id="owner-auth-submit" type="submit">Create account</button>
+  </form>
+  <div class="portal-actions portal-auth-links">
+   <button class="plain" type="button" id="owner-switch-mode">Already have an account? Sign in</button>
+   <button class="plain" type="button" id="owner-forgot" hidden>Forgot password?</button>
+   <button class="plain" type="button" id="owner-resend" hidden>Resend verification</button>
+  </div>
+ </section>
+ <section id="portal-profile" class="portal-panel portal-narrow" aria-labelledby="profile-heading" hidden>
+  <h2 id="profile-heading">Owner contact details</h2>
+  <p>Only you and authorized RAVY staff can see these details. We use them to contact you about your listings.</p>
+  <form id="owner-profile-form" method="post" class="portal-form">
+   <label>Owner name<input type="text" name="name" minlength="2" maxlength="100" autocomplete="name" required></label>
+   <label>Phone number<input type="tel" name="phone" maxlength="25" autocomplete="tel" placeholder="+91" required aria-describedby="profile-phone-help"></label>
+   <p class="portal-help" id="profile-phone-help">Use a number where RAVY can reach you.</p>
+   <label>Account email<input type="email" id="profile-email" autocomplete="email" readonly></label>
+   <div class="portal-actions"><button type="submit" class="primary">Save contact details</button><button type="button" id="portal-profile-cancel" class="outline" hidden>Back</button></div>
+  </form>
+ </section>
+ <section id="portal-dashboard" aria-labelledby="dashboard-heading" hidden>
+  <header class="portal-section-head">
+   <div><p class="eyebrow">OWNER DASHBOARD</p><h2 id="dashboard-heading" tabindex="-1">Your listings</h2></div>
+   <div class="portal-actions"><button type="button" class="outline" id="edit-owner-profile">Edit contact details</button><button type="button" class="primary" id="new-listing">Add listing</button></div>
+  </header>
+  <div id="portal-listings" class="portal-list"></div>
+  <section class="portal-panel portal-enquiries" aria-labelledby="enquiries-heading">
+   <div class="portal-section-head"><div><p class="eyebrow">STUDENT ENQUIRIES</p><h2 id="enquiries-heading">Your enquiries</h2></div><button type="button" class="outline" id="refresh-enquiries">Refresh</button></div>
+   <p class="portal-help">View enquiries for your listings and mark them as contacted or closed.</p>
+   <div id="portal-enquiry-list" class="portal-list"></div>
+  </section>
+ </section>
+ <section id="portal-editor" class="portal-panel" aria-labelledby="editor-heading" hidden>
+  <header class="portal-section-head"><div><p class="eyebrow">BUSINESS DETAILS</p><h2 id="editor-heading" tabindex="-1">Add a listing</h2></div><button type="button" class="outline" id="back-to-dashboard">Back to listings</button></header>
+  <p>Submitted listings start as <strong>Pending Verification</strong>. Changes to a published listing send it back for review, so it won’t be public until it is approved again.</p>
+  <form id="owner-listing-form" method="post" class="portal-form">
+   <div class="portal-fields">
+    <label>Business name<input type="text" name="business_name" minlength="2" maxlength="120" required></label>
+    <label>Category<select name="category" required><option value="">Choose a category</option><option value="housing">Hostel / PG</option><option value="food">Mess / Tiffin</option><option value="student-services">Student services</option><option value="other">Other</option></select></label>
+    <label>City<select name="city" required><option value="">Choose a city</option><option value="navi-mumbai">Navi Mumbai</option><option value="mumbai">Mumbai</option><option value="pune">Pune</option><option value="bengaluru">Bengaluru</option></select></label>
+    <label>Locality<input type="text" name="locality" minlength="2" maxlength="120" placeholder="e.g., Viman Nagar" required></label>
+    <label class="portal-span">Public business address<input type="text" name="address" minlength="5" maxlength="300" placeholder="Use your business address, not your private home address" required></label>
+    <label>Starting price (₹)<input type="number" name="price_inr" min="0" max="10000000" step="0.01" inputmode="decimal" required></label>
+    <label>Pricing unit<select name="price_unit" required><option value="per_month">Per month</option><option value="per_day">Per day</option><option value="per_meal">Per meal</option><option value="per_service">Per service</option></select></label>
+    <label>Availability<select name="availability" required><option value="ask">Ask to confirm</option><option value="available">Available</option><option value="limited">Limited availability</option><option value="unavailable">Currently unavailable</option></select></label>
+    <label>Amenities<input type="text" name="amenities" maxlength="500" placeholder="Wi-Fi, laundry, meals (separate by commas)"></label>
+    <label class="portal-span">Description<textarea name="description" minlength="10" maxlength="2000" rows="5" aria-describedby="description-help" required></textarea></label>
+   </div>
+   <p class="portal-help" id="description-help">Say what the starting price covers and mention extra charges. Don’t add private numbers or email addresses.</p>
+   <fieldset class="portal-photo-fieldset">
+    <legend>Business photos</legend>
+    <div class="portal-photo-list" id="owner-photo-list"></div>
+    <label id="owner-photo-input-label">Add photos<input type="file" id="owner-photo-input" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photos-help"></label>
+    <p id="photos-help" class="portal-help">Up to 6 JPEG, PNG or WebP photos, 5 MB each. Photos are private to owners and RAVY reviewers.</p>
+    <label class="portal-check" id="photo-consent-label" hidden><input type="checkbox" name="photo_consent"> I have permission to share these photos with RAVY for review.</label>
+   </fieldset>
+   <div class="portal-actions"><button type="submit" class="primary" id="submit-owner-listing">Submit for review</button><button type="button" class="outline" id="cancel-owner-listing">Cancel</button></div>
+  </form>
+ </section>
+</main>
+<footer class="wrap sitefoot portal-foot"><p>RAVY · A local student marketplace</p><a href="/">Back to marketplace</a></footer>
+</body>
+</html>

@@ -1,0 +1,181 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verified() {
+      return request.auth != null &&
+        request.auth.token.get('email_verified', false) == true;
+    }
+
+    function admin() {
+      return verified() && request.auth.token.get('ravyAdmin', false) == true;
+    }
+
+    function own(ownerId) {
+      return verified() && request.auth.uid == ownerId;
+    }
+
+    function uuid(value) {
+      return value is string &&
+        value.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+    }
+
+    function text(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function exactly(map, keys) {
+      return map.keys().hasOnly(keys) && map.keys().hasAll(keys);
+    }
+
+    function listingPath(id) {
+      return /databases/$(database)/documents/ravy_listings/$(id);
+    }
+
+    function publicPath(id) {
+      return /databases/$(database)/documents/ravy_public_listings/$(id);
+    }
+
+    function profilePath(id) {
+      return /databases/$(database)/documents/ravy_owner_profiles/$(id);
+    }
+
+    function matchPhoto(path, ownerId, listingId) {
+      return path is string && ownerId.matches('^[0-9A-Za-z_-]{1,128}$') &&
+        path.matches('^' + ownerId + '/' + listingId +
+          '/[0-9A-Za-z_-]{1,128}[.](jpg|jpeg|png|webp)$');
+    }
+
+    function photoPaths(value, ownerId, listingId) {
+      return value is list && value.size() <= 6 && value.toSet().size() == value.size() &&
+        (value.size() < 1 || matchPhoto(value[0], ownerId, listingId)) &&
+        (value.size() < 2 || matchPhoto(value[1], ownerId, listingId)) &&
+        (value.size() < 3 || matchPhoto(value[2], ownerId, listingId)) &&
+        (value.size() < 4 || matchPhoto(value[3], ownerId, listingId)) &&
+        (value.size() < 5 || matchPhoto(value[4], ownerId, listingId)) &&
+        (value.size() < 6 || matchPhoto(value[5], ownerId, listingId));
+    }
+
+    function amenitiesAreSafe(items) {
+      // The comma round trip rejects non-string items and embedded delimiters.
+      // It avoids evaluating 30 individual checks for each batched write.
+      return items is list && items.size() <= 30 &&
+        (items.size() == 0 ||
+          (items.join(',').split(',') == items &&
+            items.join(',').matches('^[^,]{1,80}(,[^,]{1,80})*$')));
+    }
+
+    function profileShape(d, id) {
+      return exactly(d, ['id','name','phone','email','created_at','updated_at']) &&
+        d.id == id && text(d.name, 2, 100) && text(d.phone, 7, 17) &&
+        d.phone.matches('^[+]?[0-9]{7,16}$') &&
+        text(d.email, 3, 254) && d.email == request.auth.token.get('email', '') &&
+        d.created_at is timestamp && d.updated_at == request.time;
+    }
+
+    function listingShape(d, id) {
+      return exactly(d, ['id','owner_id','business_name','category','city','locality',
+        'address','price_inr','price_unit','amenities','description','availability',
+        'status','review_note','photo_paths','updated_at','created_at']) &&
+        uuid(id) && d.id == id && text(d.owner_id, 1, 128) &&
+        text(d.business_name, 2, 120) &&
+        d.category in ['housing','food','student-services','other'] &&
+        d.city in ['navi-mumbai','mumbai','pune','bengaluru'] &&
+        text(d.locality, 2, 120) && text(d.address, 5, 300) &&
+        d.price_inr is number && d.price_inr >= 0 && d.price_inr <= 10000000 &&
+        d.price_unit in ['per_month','per_meal','per_day','per_service'] &&
+        amenitiesAreSafe(d.amenities) && text(d.description, 10, 2000) &&
+        d.availability in ['ask','available','limited','unavailable'] &&
+        d.status in ['pending','approved','rejected','changes_requested'] &&
+        (d.review_note == null || text(d.review_note, 1, 1500)) &&
+        photoPaths(d.photo_paths, d.owner_id, id) &&
+        d.created_at is timestamp && d.updated_at == request.time;
+    }
+
+    function exactPublicProjection(pub, listing) {
+      return exactly(pub, ['id','business_name','category','city','locality',
+        'address','price_inr','price_unit','amenities','description','availability',
+        'photo_paths','updated_at']) &&
+        pub.id == listing.id && pub.business_name == listing.business_name &&
+        pub.category == listing.category && pub.city == listing.city &&
+        pub.locality == listing.locality && pub.address == listing.address &&
+        pub.price_inr == listing.price_inr && pub.price_unit == listing.price_unit &&
+        pub.amenities == listing.amenities && pub.description == listing.description &&
+        pub.availability == listing.availability && pub.updated_at == listing.updated_at &&
+        pub.photo_paths == [];
+    }
+
+    function publicationMatches(id, draft) {
+      return draft.status == 'approved'
+        ? existsAfter(publicPath(id)) &&
+          exactPublicProjection(getAfter(publicPath(id)).data, draft)
+        : !existsAfter(publicPath(id));
+    }
+
+    function publishableAfter(id, pub) {
+      let listing = getAfter(listingPath(id)).data;
+      return listing.owner_id != request.auth.uid && listing.status == 'approved' &&
+        listing.updated_at == request.time && exactPublicProjection(pub, listing);
+    }
+
+    function stillPrivateAfter(id) {
+      let listing = getAfter(listingPath(id)).data;
+      return listing.status != 'approved' && (admin() || own(listing.owner_id));
+    }
+
+    match /ravy_owner_profiles/{id} {
+      allow get: if own(id) || admin();
+      allow list: if admin();
+      allow create: if own(id) && profileShape(request.resource.data,id) &&
+        request.resource.data.created_at == request.time;
+      allow update: if own(id) && profileShape(request.resource.data,id) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name','phone','email','updated_at']);
+      allow delete: if false;
+    }
+
+    match /ravy_listings/{id} {
+      allow read: if own(resource.data.owner_id) || admin();
+      allow create: if own(request.resource.data.owner_id) &&
+        exists(profilePath(request.auth.uid)) && listingShape(request.resource.data,id) &&
+        request.resource.data.status == 'pending' && request.resource.data.review_note == null &&
+        request.resource.data.created_at == request.time && !existsAfter(publicPath(id));
+      allow update: if listingShape(request.resource.data,id) &&
+        request.resource.data.owner_id == resource.data.owner_id &&
+        request.resource.data.created_at == resource.data.created_at &&
+        publicationMatches(id,request.resource.data) &&
+        (
+          (own(resource.data.owner_id) && request.resource.data.status == 'pending' &&
+            request.resource.data.review_note == null) ||
+          (admin() && !own(resource.data.owner_id) &&
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status','review_note','updated_at']) &&
+            request.resource.data.status in ['approved','rejected','changes_requested'] &&
+            (request.resource.data.status == 'approved' ||
+              text(request.resource.data.review_note, 1, 1500)))
+        );
+      allow delete: if false;
+    }
+
+    match /ravy_public_listings/{id} {
+      allow get: if true;
+      allow list: if request.query.limit != null && request.query.limit <= 250;
+      allow create, update: if admin() && publishableAfter(id,request.resource.data);
+      allow delete: if verified() && stillPrivateAfter(id);
+    }
+
+    match /ravy_enquiries/{id} {
+      allow read: if admin() || own(resource.data.owner_id);
+      allow update: if (admin() || own(resource.data.owner_id)) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updated_at']) &&
+        request.resource.data.status in ['new','contacted','closed'] &&
+        request.resource.data.updated_at == request.time;
+      allow create, delete: if false;
+    }
+
+    // Future intake credentials and contacts, if added, are server-only.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

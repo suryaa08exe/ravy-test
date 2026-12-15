@@ -1,0 +1,41 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function verified() {
+      return request.auth != null &&
+        request.auth.token.get('email_verified', false) == true;
+    }
+    function admin() {
+      return verified() && request.auth.token.get('ravyAdmin', false) == true;
+    }
+    function owner(uid) {
+      return verified() && request.auth.uid == uid;
+    }
+    function linkedListing(id, uid) {
+      let item = firestore.get(/databases/(default)/documents/ravy_listings/$(id));
+      return item.data.owner_id == uid ? item.data : null;
+    }
+    function detached(id, uid, path) {
+      let listing = linkedListing(id, uid);
+      return listing != null && !(path in listing.photo_paths);
+    }
+
+    // No anonymous download or bucket listing. Applications should use
+    // authenticated getBlob/getBytes, not long-lived getDownloadURL tokens.
+    match /ravy-listing-photos/{uid}/{id}/{filename} {
+      allow get: if (owner(uid) || admin()) && linkedListing(id,uid) != null;
+      allow create: if resource == null && owner(uid) &&
+        id.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') &&
+        filename.matches('^[0-9A-Za-z_-]{1,128}[.](jpg|jpeg|png|webp)$') &&
+        request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('^image/(jpeg|png|webp)$') &&
+        detached(id,uid,uid + '/' + id + '/' + filename);
+      allow delete: if owner(uid) && detached(id,uid,uid + '/' + id + '/' + filename);
+      allow list, update: if false;
+    }
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

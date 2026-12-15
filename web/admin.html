@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101012">
+<title>RAVY | Admin dashboard</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/admin.css">
+<script type="module" src="/admin.js"></script>
+</head>
+<body class="ravy-admin">
+<a class="skip" href="#admin-main">Skip to dashboard</a>
+<header class="sitehead">
+ <div class="wrap headinner admin-head">
+  <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
+  <nav aria-label="Account"><a href="/owner-dashboard">Owner dashboard</a><button type="button" id="admin-sign-out" class="outline" hidden>Sign out</button></nav>
+ </div>
+</header>
+<main class="wrap admin-main" id="admin-main">
+ <header class="admin-intro">
+  <p class="eyebrow">RAVY OPERATIONS</p>
+  <h1>Admin dashboard</h1>
+  <p>Review businesses before they appear on RAVY.</p>
+ </header>
+ <p id="admin-message" class="admin-message" role="status" tabindex="-1">Checking access…</p>
+ <form id="admin-login" class="admin-panel admin-login" method="post" hidden>
+  <h2>Team sign-in</h2>
+  <p>This dashboard is only for approved RAVY team accounts.</p>
+  <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+  <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+  <button class="primary" type="submit">Sign in</button>
+ </form>
+ <section id="admin-console" hidden aria-label="Admin workspace">
+  <nav class="admin-tabs" aria-label="Manage RAVY">
+   <button type="button" class="outline" data-view="listings" aria-pressed="true">Listings</button>
+   <button type="button" class="outline" data-view="owners" aria-pressed="false">Owners</button>
+   <button type="button" class="outline" data-view="enquiries" aria-pressed="false">Enquiries</button>
+  </nav>
+  <section class="admin-panel admin-work" aria-labelledby="admin-view-title">
+   <div class="admin-viewhead">
+    <div><p class="eyebrow" id="admin-view-kicker">VERIFICATION</p><h2 id="admin-view-title">Listing review queue</h2></div>
+    <button type="button" id="admin-refresh" class="outline">Refresh</button>
+   </div>
+   <form id="admin-filters" method="post">
+    <label id="admin-search-label"><span id="admin-search-caption">Business name</span><input type="search" id="admin-search" maxlength="100" autocomplete="off"></label>
+    <label id="admin-status-label">Status<select id="admin-status"></select></label>
+    <button id="admin-filter-submit" type="submit" class="outline">Search</button>
+   </form>
+   <div id="admin-owner-filter" class="admin-actions" hidden><span id="admin-owner-filter-name"></span><button type="button" class="outline" id="admin-clear-owner">Show all owners</button></div>
+   <div id="admin-results" class="admin-results"></div>
+   <div id="admin-pager" class="admin-actions" hidden>
+    <button type="button" class="outline" id="admin-prev">Previous</button><button type="button" class="outline" id="admin-next">Next</button>
+    <span id="admin-page" class="admin-muted"></span>
+   </div>
+  </section>
+ </section>
+</main>
+<dialog id="admin-detail" aria-labelledby="admin-detail-title" class="admin-detail">
+ <header class="admin-viewhead">
+  <div><p class="eyebrow">LISTING REVIEW</p><h2 id="admin-detail-title"></h2></div>
+  <form method="dialog"><button class="outline" type="submit">Close</button></form>
+ </header>
+ <div id="admin-detail-body"></div>
+ <p id="admin-detail-message" class="admin-message" role="status"></p>
+ <form id="admin-review-form" class="admin-review-form" method="post" hidden>
+  <h3>Verification decision</h3>
+  <label>Decision<select id="admin-review-status" required><option value="">Choose a decision</option><option value="approved">Approve and publish</option><option value="changes_requested">Request changes</option><option value="rejected">Reject listing</option></select></label>
+  <label>Note for the owner<textarea id="admin-review-note" rows="3" maxlength="1000"></textarea></label>
+  <p class="admin-muted">A note is required when requesting changes or rejecting. The owner can see this note. Do not include private contact or payment details.</p>
+  <label id="admin-review-check-label" class="admin-confirm" hidden><input type="checkbox" id="admin-review-check">I checked the business details and confirmed this listing can be made public. Private review photos will not appear publicly.</label>
+  <button class="primary" id="admin-review-submit" type="submit">Save decision</button>
+ </form>
+</dialog>
+
+</body>
+</html>

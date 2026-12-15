@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {readdir,readFile} from 'node:fs/promises';
+import {handle} from '../api/ravy.mjs';
+const u='https://test.vercel.app';
+const get=(path, env={}, method='GET')=>handle(new Request(u+path,{method}),env);
+const env={RAVY_OWNER_PORTAL_ENABLED:'test',FIREBASE_PUBLIC_API_KEY:'AIza'+ 'x'.repeat(36),
+ FIREBASE_PUBLIC_PROJECT_ID:'ravy-check',FIREBASE_PUBLIC_AUTH_DOMAIN:'ravy-check.firebaseapp.com',
+ FIREBASE_PUBLIC_APP_ID:'1:123:web:abc',TEST_SECRET:'not-for-browser'};
+const active={...env,RAVY_OWNER_PORTAL_ENABLED:'true'};
+assert.equal((await get('/api/ravy-owner/config')).status,503);
+assert.equal((await get('/api/ravy-owner/config',{...env,FIREBASE_PUBLIC_AUTH_DOMAIN:'untrusted.example.com'})).status,503);
+const config=await (await get('/api/ravy?route=config',env)).json();
+assert.equal(config.firebaseConfig.projectId,'ravy-check');assert.equal(config.storageEnabled,false);
+assert.doesNotMatch(JSON.stringify(config),/not-for-browser/);
+assert.match(await(await get('/',env)).text(),/docs\.google\.com\/forms/);
+const home=await(await get('/?city=pune',active)).text();
+assert.match(home,/Pune <span>·<\/span> Bengaluru/);
+assert.match(home,/href="\/list-your-business"/);assert.doesNotMatch(home,/docs\.google\.com\/forms/);
+for(const path of ['/list-your-business','/owner-dashboard','/ravy-admin']){
+ const p=await get(path,active);
+ assert.equal(p.status,200,path);assert.match(p.headers.get('content-security-policy'),/identitytoolkit\.googleapis\.com/);
+ assert.equal(p.headers.get('x-robots-tag'),'noindex, nofollow');
+ assert.equal((await get(path,active,'POST')).status,405);
+}
+const support=await(await get('/api/support/status')).json();
+assert.equal(support.callbacks,false);assert.match(support.callbackHelpURL,/^https:\/\/ravy-kharghar-field-guide\./);
+assert.equal((await get('/support-inbox')).status,302);
+const chat=await handle(new Request(u+'/api/ravy?route=supportChat',{method:'POST',headers:{'Origin':u,'Content-Type':'application/json'},body:'{"question":"Where can I list my business?","city":"pune"}'}),active);
+assert.equal(chat.status,200);assert.match((await chat.json()).text,/create an owner account/);
+const assets=await readdir('public-build');
+assert.ok(assets.includes('app.js')&&assets.includes('colleges.js')&&assets.includes('bengaluru-colleges.js'));assert.ok(!assets.some(p=>p.endsWith('.html')||p.includes('supabase-sdk')));
+const data=await readFile('public-build/data.js','utf8');
+assert.match(data,/Smart Living PG/);assert.doesNotMatch(data,/(?<!\d)[6-9]\d{9}(?!\d)/);
+console.log('Vercel adapter passed: site routes, rollout gate, public config, privacy headers, legacy support handoff and masked vendor contacts.');

@@ -1,0 +1,11 @@
+/dist/
+/public-build/
+/.vercel/
+/node_modules/
+/firebase-debug.log
+/firestore-debug.log
+/storage-debug.log
+.env*
+!.env.example
+*service-account*.json
+*serviceAccount*.json
