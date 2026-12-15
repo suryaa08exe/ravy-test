@@ -297,6 +297,24 @@ assert.equal(reviewedApp.status, 'approved');
 await owner.signout();
 await adminClient.signout();
 
+// Gmail-based admin access check via adminEmails/{email}
+users.set('lead@gmail.com', {
+  uid: 'gmail_admin_uid',
+  email: 'lead@gmail.com',
+  password,
+  emailVerified: true,
+  isAdmin: false,
+  reload: async () => {},
+});
+put('adminEmails/lead@gmail.com', { active: true });
+await adminClient.signin('lead@gmail.com', password);
+assert.equal(await adminClient.isAdmin(), true);
+await adminClient.signout();
+
+const indexSrc = await readFile(new URL('web/index.html', root), 'utf8');
+assert.doesNotMatch(indexSrc, /\/ravy-admin|\/admin\b/);
+assert.doesNotMatch(await html('owners'), /\/ravy-admin|\/admin\b/);
+
 await owner.reset(email);
 assert.equal(inbox.at(-1).mode, 'reset');
 

@@ -243,10 +243,15 @@ async function createClient(mode) {
     } catch {}
     try {
       const snap = await f.getDoc(f.doc(firestore, 'admins', u.id));
-      return snap.exists() && snap.data()?.active === true;
-    } catch {
-      return false;
+      if (snap.exists() && snap.data()?.active === true) return true;
+    } catch {}
+    if (u.email) {
+      try {
+        const emailSnap = await f.getDoc(f.doc(firestore, 'adminEmails', u.email.trim().toLowerCase()));
+        if (emailSnap.exists() && emailSnap.data()?.active === true) return true;
+      } catch {}
     }
+    return false;
   };
 
   const signup = async (email, password, profileData = null) => {

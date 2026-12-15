@@ -57,8 +57,9 @@
   </div>
   <ol class="admin-setup-steps">
    <li>Open <strong>Firebase Console → ravytest → Firestore Database</strong>.</li>
-   <li>Create/open collection <code>admins</code>, click <strong>Add document</strong>, set <strong>Document ID</strong> to your UID above, and add boolean field <code>active</code> = <code>true</code>.</li>
-   <li>Make sure your updated <code>firestore.rules</code> are deployed, then click <strong>Check admin access again</strong> below.</li>
+   <li><strong>By Gmail address (easiest):</strong> Create/open collection <code>adminEmails</code>, add a document with <strong>Document ID</strong> = the lowercase Gmail address (e.g., <code>team@gmail.com</code>), and add boolean field <code>active</code> = <code>true</code>.</li>
+   <li><strong>Or by UID:</strong> Create/open collection <code>admins</code>, set <strong>Document ID</strong> = your UID above, and add boolean field <code>active</code> = <code>true</code>.</li>
+   <li>Deploy the updated <code>firestore.rules</code>, then click <strong>Check admin access again</strong> below.</li>
   </ol>
   <p class="admin-muted">Or via CLI with Admin SDK: <code id="admin-cli-cmd">node scripts/firebase-admin-role.mjs ravytest your-email grant</code></p>
   <div class="admin-actions">

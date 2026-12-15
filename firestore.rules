@@ -11,7 +11,10 @@ service cloud.firestore {
       return verified() && (
         request.auth.token.get('ravyAdmin', false) == true ||
         (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true)
+         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true) ||
+        (request.auth.token.get('email', '') != '' &&
+         exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email.lower())) &&
+         get(/databases/$(database)/documents/adminEmails/$(request.auth.token.email.lower())).data.active == true)
       );
     }
 
@@ -305,6 +308,11 @@ service cloud.firestore {
 
     match /admins/{uid} {
       allow get: if own(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    match /adminEmails/{email} {
+      allow get: if verified() && request.auth.token.get('email', '').lower() == email;
       allow list, create, update, delete: if false;
     }
 

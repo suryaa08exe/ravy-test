@@ -9,7 +9,11 @@ service firebase.storage {
     function admin() {
       return verified() && (
         request.auth.token.get('ravyAdmin', false) == true ||
-        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+        (firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid)) &&
+         firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.active == true) ||
+        (request.auth.token.get('email', '') != '' &&
+         firestore.exists(/databases/(default)/documents/adminEmails/$(request.auth.token.email.lower())) &&
+         firestore.get(/databases/(default)/documents/adminEmails/$(request.auth.token.email.lower())).data.active == true)
       );
     }
     function owner(uid) {

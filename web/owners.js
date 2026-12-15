@@ -216,19 +216,19 @@ function applyApplicationToForm(app) {
   pill.dataset.state = status === 'approved' ? 'approved' : ['rejected', 'suspended'].includes(status) ? 'rejected' : '';
 
   const summaries = {
-    draft: 'Save your progress at any time and submit Step 5 when ready for RAVY admin review.',
-    submitted: 'Application submitted! RAVY admins can now review it in the Admin Dashboard (/ravy-admin).',
+    draft: 'Save your progress at any time and submit Step 5 when ready for RAVY team review.',
+    submitted: 'Application submitted! The RAVY verification team will review your submission shortly.',
     under_review: 'A RAVY team member is currently reviewing your application.',
     more_info_required: 'RAVY requested updates. Read the feedback below, update your form, and resubmit.',
     approved: 'Your business owner account is approved! You can now proceed to listing management.',
-    rejected: 'Your application was not approved. Review the admin note below, update details, and resubmit.',
+    rejected: 'Your application was not approved. Review the team note below, update details, and resubmit.',
     suspended: 'Your owner account is currently suspended. Contact RAVY support for details.',
   };
   $('owner-status-summary').textContent = (summaries[status] || '') + (app?.updatedAt ? ` (Last updated: ${formatDate(app.updatedAt)})` : '');
 
   const feedback = $('owner-review-feedback');
   if (app?.reviewNote) {
-    feedback.textContent = 'RAVY Admin Note: ' + app.reviewNote;
+    feedback.textContent = 'RAVY Review Note: ' + app.reviewNote;
     feedback.dataset.kind = status === 'rejected' || status === 'more_info_required' ? 'error' : 'info';
     feedback.hidden = false;
   } else {
@@ -237,7 +237,7 @@ function applyApplicationToForm(app) {
 
   $('owner-listings-gate').textContent = status === 'approved'
     ? 'Your owner account is verified and approved. Property listing creation & availability controls unlock in Phase 3.'
-    : 'Once your business owner application is approved in /ravy-admin, your account can publish and manage property listings.';
+    : 'Once your business owner application is approved by the RAVY verification team, your account can publish and manage property listings.';
 
   $('app-owner-name').value = app?.ownerName || user?.displayName || '';
   $('app-designation').value = app?.designation || '';
@@ -308,7 +308,7 @@ async function persistApplication(submit) {
     applyApplicationToForm(saved);
     setStatus(
       submit
-        ? 'Application submitted! It is now visible in the RAVY Admin Dashboard (/ravy-admin).'
+        ? 'Application submitted! The RAVY verification team will review your business details soon.'
         : 'Draft saved to Firestore.',
       'info',
       true
