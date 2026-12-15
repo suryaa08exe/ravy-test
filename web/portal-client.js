@@ -216,10 +216,15 @@ async function createClient(mode) {
 
   initAnalytics(app);
 
-  const auth = a.initializeAuth(app, {
-    persistence: [a.indexedDBLocalPersistence, a.browserLocalPersistence, a.inMemoryPersistence],
-    popupRedirectResolver: a.browserPopupRedirectResolver,
-  });
+  let auth;
+  try {
+    auth = a.initializeAuth(app, {
+      persistence: [a.indexedDBLocalPersistence, a.browserLocalPersistence, a.inMemoryPersistence],
+      popupRedirectResolver: a.browserPopupRedirectResolver,
+    });
+  } catch {
+    auth = typeof a.getAuth === 'function' ? a.getAuth(app) : a.initializeAuth(app);
+  }
 
   const firestore = f.getFirestore(app);
   const badAuth = (code, extra = {}) => Object.assign(new Error(code), { code, ...extra });
@@ -231,6 +236,9 @@ async function createClient(mode) {
 
   const getUser = async () => {
     await auth.authStateReady();
+    if (!auth.currentUser && typeof a.getRedirectResult === 'function') {
+      await a.getRedirectResult(auth).catch(() => null);
+    }
     return auth.currentUser?.emailVerified ? format(auth.currentUser) : null;
   };
 
@@ -282,18 +290,40 @@ async function createClient(mode) {
     return format(user);
   };
 
+  let googleSignInPromise = null;
   const signinWithGoogle = async () => {
-    const provider = new a.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    const { user } = await a.signInWithPopup(auth, provider);
-    if (!user.emailVerified) {
+    if (googleSignInPromise) return googleSignInPromise;
+    googleSignInPromise = (async () => {
+      const provider = new a.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
       try {
-        await a.sendEmailVerification(user);
-      } catch {}
-      await a.signOut(auth);
-      throw badAuth('auth/email-unverified', { email: user.email || '' });
-    }
-    return format(user);
+        const resolver = a.browserPopupRedirectResolver;
+        const result = resolver
+          ? await a.signInWithPopup(auth, provider, resolver)
+          : await a.signInWithPopup(auth, provider);
+        const user = result.user;
+        if (!user.emailVerified) {
+          try {
+            await a.sendEmailVerification(user);
+          } catch {}
+          await a.signOut(auth);
+          throw badAuth('auth/email-unverified', { email: user.email || '' });
+        }
+        return format(user);
+      } catch (error) {
+        if (error && typeof error === 'object' && typeof window !== 'undefined') {
+          try {
+            error.inIframe = window.self !== window.top;
+          } catch {
+            error.inIframe = true;
+          }
+        }
+        throw error;
+      } finally {
+        googleSignInPromise = null;
+      }
+    })();
+    return googleSignInPromise;
   };
 
   const reset = async (email) => {

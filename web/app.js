@@ -17,8 +17,8 @@ const delhiColleges=city==='delhi'?(await import('./delhi-colleges.js').catch(()
 const catalog=[...colleges.map(c=>({...c,code:featuredCodes[c.id],kind:'Campus'})),...directoryColleges,...bengaluruColleges,...delhiColleges];
 const byName=new Intl.Collator('en-IN',{numeric:true,sensitivity:'base'});
 const place=cities[city];
-$('bengaluru-source').hidden=city!=='bengaluru';
-$('delhi-source').hidden=city!=='delhi';
+$('bengaluru-source')&&($('bengaluru-source').hidden=city!=='bengaluru');
+$('delhi-source')&&($('delhi-source').hidden=city!=='delhi');
 const localColleges=catalog.filter(c=>c.city===city).sort((a,b)=>byName.compare(a.name,b.name));
 const collegeAreas=[...new Set(localColleges.map(c=>c.area).filter(Boolean))].sort(byName.compare);
 const portalEnabled=document.body.dataset.ownerPortal==='on';
@@ -29,35 +29,12 @@ const aishe='https://dashboard.aishe.gov.in/hedirectory/';
 const defaults={college:'',area:''};let prefs={...defaults},saved=new Set(),shortlist=false,back;
 try{localStorage.setItem('ravy.city',city);const x=JSON.parse(localStorage.getItem('ravy.preferences.'+city)||'{}');if(localColleges.some(c=>c.id===x.college))prefs.college=x.college;if(areas.includes(x.area)||portalEnabled&&typeof x.area==='string'&&x.area.length<=100)prefs.area=x.area;const y=JSON.parse(localStorage.getItem('ravy.shortlist.v4')||'[]');if(Array.isArray(y))saved=new Set(y.filter(x=>typeof x==='string'));}catch{}
 for(const [id,c] of Object.entries(cities)){
- const a=document.createElement('a');a.href='?city='+id+(location.hash==='#colleges'?'#colleges':'#explore');if(id===city)a.setAttribute('aria-current','true');
+ const a=document.createElement('a');a.href='?city='+id+'#explore';if(id===city)a.setAttribute('aria-current','true');
  a.innerHTML='<b>'+escapeHTML(c.name)+'</b><small>'+escapeHTML(c.strap)+'</small>';$('cityswitch').append(a);
 }
 $('housing-city').textContent='Stay / '+place.name;$('food-city').textContent='Eat / '+place.name;
 function store(){try{localStorage.setItem('ravy.preferences.'+city,JSON.stringify(prefs));localStorage.setItem('ravy.shortlist.v4',JSON.stringify([...saved]));}catch{}}
 selector('area',areas.map(x=>[x,x]));
-selector('college-area',collegeAreas.map(x=>[x,x]));
-$('directory-city').textContent='Campus directory / '+place.name;
-let collegeLimit=24;
-function collegeGoogleURL(college){
- const query=[college.name,college.area,place.name].filter(Boolean).join(' ');
- return 'https://www.google.com/search?q='+encodeURIComponent(query);
-}
-function renderColleges(){
- const terms=searchKey($('college-search').value).split(' ').filter(Boolean);
- const area=$('college-area').value;
- const results=indexedColleges.filter(([c,k])=>(!area||c.area===area)&&terms.every(t=>k.includes(t)));
- $('college-count').textContent=(results.length===localColleges.length?results.length.toLocaleString('en-IN'):results.length.toLocaleString('en-IN')+' of '+localColleges.length.toLocaleString('en-IN'))+' institutions in '+place.name;
- $('college-results').innerHTML=results.slice(0,collegeLimit).map(([c])=>'<li><div><p class="eyebrow">'+escapeHTML(c.area)+(c.code?' · '+escapeHTML(c.code):'')+'</p><h3>'+escapeHTML(c.name)+'</h3><p>'+escapeHTML(c.address)+'</p></div><a class="outline" href="'+escapeHTML(collegeGoogleURL(c))+'" target="_blank" rel="noopener noreferrer" aria-label="Explore '+escapeHTML(c.name)+' on Google (opens in a new tab)">Explore on Google</a></li>').join('')||'<li class="empty">No matching colleges. Try the full name, a shorter spelling or a different area.</li>';
- $('college-more').hidden=results.length<=collegeLimit;
-}
-function filterColleges(){collegeLimit=24;renderColleges();}
-$('college-search').addEventListener('input',filterColleges);
-$('college-area').addEventListener('change',filterColleges);
-$('college-more').addEventListener('click',()=>{
- const previous=collegeLimit;
- collegeLimit+=24;renderColleges();
- $('college-results').children[previous]?.querySelector('a')?.focus();
-});
 const campusInput=$('college'), campusBox=$('campus-picker'), campusOptions=$('campus-options');
 let campusMatches=[], activeCampus=-1;
 function campusSelection(){return localColleges.find(c=>c.id===prefs.college);}
@@ -177,7 +154,7 @@ $('saved').addEventListener('click',()=>{shortlist=!shortlist;if(shortlist){pref
 $('details').addEventListener('close',()=>{clearListingPhotos();back?.focus();});
 document.querySelector('.sections').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.save;if(id){const removing=saved.has(id);if(removing)saved.delete(id);else saved.add(id);store();render();([...document.querySelectorAll('[data-save]')].find(x=>x.dataset.save===id)||$('saved')).focus();if(signedInStudent&&studentApi){if(removing)studentApi.removeSavedItem(id).catch(()=>{});else{const payload=serializeSavedPayload(id);if(payload)studentApi.saveStudentItem(payload).catch(()=>{});}}}else if(b.dataset.view)show(b.dataset.view);});
 $('privacy').addEventListener('click',()=>dialog('<h2 id="details-title">Privacy on RAVY</h2><p>Signed-in students sync saved items and profile preferences to their RAVY account. Browsing without an account stores filters in this browser only.</p><p>RAVY coordinates booking enquiries centrally and does not expose direct owner phone numbers or personal email addresses to students.</p><p>If you request a callback, RAVY saves your number, city, topic and preferred time for follow-up. Don’t put your number in the support chat.</p>'));
-renderColleges();render();
+render();
 mountAccount({
  currentCity:city,
  onAuthChange:async(user,api)=>{

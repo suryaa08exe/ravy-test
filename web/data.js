@@ -21,7 +21,36 @@ export const colleges=[
 {id:'symbiosis',city:'pune',name:'Symbiosis Centre for Management Studies',area:'Viman Nagar',address:'Survey No. 231, Viman Nagar',url:'https://scmspune.ac.in/contactus'},
 {id:'mitwpu',city:'pune',name:'MIT World Peace University',area:'Kothrud',address:'Kothrud Campus, Pune',url:'https://mitwpu.edu.in/contact-us'}
 ];
-export const listings=[{
+export const listings=[
+{
+ id:'horizon-student-hostel-test-1',ref:'HSH-TEST-1',approved:true,kind:'Hostel (Test)',group:'housing',city:'navi-mumbai',area:'Kharghar · Sector 33',colleges:['nmims','itm','acpce'],
+ title:'Horizon Student Hostel (Test Listing)',price:11500,summary:'Sample test hostel · Twin & triple sharing rooms with study desk, Wi-Fi and 3 daily meals.',
+ address:'Plot 14, Sector 33, near Pethpada Metro Station, Kharghar, Navi Mumbai',
+ callThroughRavyOnly:true,
+ rates:[['Triple sharing',11500],['Twin sharing',14500],['Single room',21000]],
+ terms:[['Listing type','Fake test hostel listing for preview & QA'],['Security deposit','₹10,000 refundable'],['Notice period','30 days'],['Availability','Request booking through RAVY']],
+ amenities:[
+  '3 daily meals (breakfast, lunch & dinner) included.',
+  'High-speed Wi-Fi and dedicated study tables.',
+  'Laundry service, RO drinking water and daily housekeeping.',
+  'Biometric entry and 24/7 CCTV coverage.'
+ ]
+},
+{
+ id:'crestline-campus-hostel-test-2',ref:'CCH-TEST-2',approved:true,kind:'Hostel (Test)',group:'housing',city:'navi-mumbai',area:'Nerul',colleges:['dyp','sies'],
+ title:'Crestline Campus Hostel (Test Listing)',price:9500,summary:'Sample test hostel · AC & non-AC student beds near DY Patil & SIES with laundry and CCTV.',
+ address:'Sector 7, near Nerul Railway Station, Nerul, Navi Mumbai',
+ callThroughRavyOnly:true,
+ rates:[['Triple sharing (Non-AC)',9500],['Twin sharing (AC)',13500],['Single room (AC)',19000]],
+ terms:[['Listing type','Fake test hostel listing for preview & QA'],['Security deposit','One month’s rent'],['Notice period','30 days'],['Availability','Request booking through RAVY']],
+ amenities:[
+  'Choice of AC and Non-AC furnished rooms.',
+  'Optional tiffin / mess plan tie-up.',
+  'Common study lounge, fridge and microwave.',
+  'Power backup and 24/7 warden support.'
+ ]
+},
+{
  id:'smart-living-pg-viman-nagar',ref:'SLP-PUNE',approved:true,kind:'PG',group:'housing',city:'pune',area:'Viman Nagar',colleges:['symbiosis'],
  title:'Smart Living PG',price:15000,summary:'Single, double and triple sharing. Meals, gym, Wi-Fi and daily housekeeping.',
  address:'202/2B, Rajiv Nagar South, Viman Nagar, Pune, Maharashtra 411014',

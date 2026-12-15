@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#101012">
+ <meta name="description" content="Browse colleges and universities across Navi Mumbai, Mumbai, Pune, Bengaluru and Delhi by neighbourhood or AISHE code on RAVY.">
+ <title>Colleges &amp; Universities | RAVY</title>
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="stylesheet" href="/style.css">
+ <script type="module" src="/colleges-page.js"></script>
+</head>
+<body>
+<a class="skip" href="#colleges">Skip to colleges directory</a>
+<header class="sitehead">
+ <div class="wrap headinner">
+  <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
+  <nav aria-label="Main navigation">
+   <a href="/#housing">Housing</a>
+   <a href="/#food">Food</a>
+   <a href="/#events">Events</a>
+   <a href="/colleges" aria-current="page">Colleges</a>
+  </nav>
+  <div class="head-actions">
+   <a class="head-owner" href="/list-your-business">List your business</a>
+   <button id="account" type="button" class="outline">Account</button>
+  </div>
+ </div>
+</header>
+
+<main>
+ <section class="wrap colleges-page-head" aria-labelledby="colleges-page-title">
+  <p class="eyebrow">THE RAVY DIRECTORY</p>
+  <h1 id="colleges-page-title">Colleges &amp; Universities</h1>
+  <p>Pick a city and search recognized campuses by name, neighbourhood, or AISHE code.</p>
+ </section>
+
+ <div class="wrap colleges-page-wrap">
+  <nav class="cityswitch" id="cityswitch" aria-label="Choose a city"></nav>
+
+  <section id="colleges" class="shelf college-directory" aria-labelledby="college-directory-title">
+   <div class="shelfhead">
+    <div>
+     <p class="eyebrow" id="directory-city">CAMPUS DIRECTORY</p>
+     <h2 id="college-directory-title">Institutions directory</h2>
+     <p>Search by name, neighbourhood, or AISHE code.</p>
+    </div>
+    <div class="sectionicon" aria-hidden="true">▦</div>
+   </div>
+   <div class="directory-filters">
+    <label>Find a college<input id="college-search" type="search" placeholder="Try NMIMS, Vashi or C-41431"></label>
+    <label>Area<select id="college-area"><option value="">All college areas</option></select></label>
+   </div>
+   <p id="college-count" class="directory-count" role="status"></p>
+   <ul id="college-results" class="directory-results"></ul>
+   <div class="directory-foot">
+    <button id="college-more" type="button" class="outline" hidden>Show more colleges</button>
+    <p>Source: <a href="https://dashboard.aishe.gov.in/hedirectory/" rel="noopener noreferrer" target="_blank">AISHE Higher Education Institution Directory</a> and official campus pages. Campus addresses determine city coverage, which may not include every college. Check current admissions and affiliation with the institution. <span id="bengaluru-source" hidden>Bengaluru uses AISHE records tagged Bengaluru Urban district; the directory may include campuses outside city limits.</span> <span id="delhi-source" hidden>Delhi covers the NCT of Delhi using the available AISHE snapshot, not the wider NCR. Noida, Gurugram and other NCR cities outside Delhi are not included.</span></p>
+   </div>
+  </section>
+ </div>
+</main>
+
+<footer class="wrap sitefoot">
+ <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY" decoding="async"></a>
+ <p>Student life. Simplified. An independent marketplace for Navi Mumbai, Mumbai, Pune, Bengaluru and Delhi. Not affiliated with the colleges listed.</p>
+ <a class="plain" href="/">Back to marketplace</a>
+</footer>
+
+<dialog id="account-dialog" aria-labelledby="account-title">
+ <h2 id="account-title">Your RAVY account</h2>
+ <p id="account-message">You can browse and save on this device without an account.</p>
+ <p id="auth-status" role="status"></p>
+ <div id="account-options"></div>
+ <form method="dialog"><button class="outline">Close</button></form>
+</dialog>
+
+<button id="support-open" type="button" class="support-open" aria-haspopup="dialog">Help &amp; support</button>
+<dialog id="support" class="support-dialog" aria-labelledby="support-title">
+ <header class="support-head"><div><p class="eyebrow" id="support-mode">RAVY SUPPORT</p><h2 id="support-title">How can we help?</h2></div><form method="dialog"><button type="submit" class="outline" aria-label="Close support">Close</button></form></header>
+ <div id="support-chat">
+  <div class="support-chips" aria-label="Popular questions">
+   <button type="button" data-answer="What PGs or hostels are available?">PGs &amp; hostels</button><button type="button" data-answer="Show me mess and tiffin options">Mess &amp; tiffin</button><button type="button" data-answer="How do I find my college?">Find my college</button><button type="button" data-answer="What events are coming up?">Events</button><button type="button" data-answer="How do I list my business?">List my business</button>
+  </div>
+  <div class="support-log" id="support-log" role="log" aria-live="polite" aria-label="Support messages"><p>Ask about RAVY or pick a topic above. Don’t share passwords, payment details, or phone numbers in chat.</p></div>
+  <form id="support-send" class="support-send"><label class="picker-sr" for="support-question">Your question</label><input id="support-question" maxlength="400" placeholder="Ask a question…" required autocomplete="off"><button type="submit" class="primary">Send</button></form>
+  <p class="support-ai-note" id="support-ai-note" hidden>AI replies may be wrong. When AI is on, your question is sent to the AI provider. Don’t include personal details.</p>
+  <p class="support-handoff">Still need help? <button id="show-callback" type="button" class="plain">Request a callback</button></p>
+ </div>
+ <section id="support-callback" hidden aria-labelledby="callback-title">
+  <button id="back-to-chat" type="button" class="plain">Back to chat</button><h3 id="callback-title">Request a callback</h3>
+  <p id="callback-info">Leave an Indian mobile number and choose a time window (IST). RAVY will use the number to follow up on this request. This isn’t an instant call.</p>
+  <form id="callback-form" class="callback-form">
+   <label>Mobile number<input id="callback-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+91" required></label>
+   <label>Topic<select id="callback-topic" required><option value="">Choose a topic</option><option value="housing">PGs or hostels</option><option value="food">Mess or tiffin</option><option value="colleges">Colleges</option><option value="events">Events</option><option value="vendor">List my business</option><option value="other">Something else</option></select></label>
+   <label>Good time to call<select id="callback-window"><option value="any">Any time</option><option value="morning">9 a.m.–noon</option><option value="afternoon">Noon–4 p.m.</option><option value="evening">4–8 p.m.</option></select></label>
+   <label class="callback-consent"><input type="checkbox" id="callback-consent" required> I agree to be called about this request.</label>
+   <button class="primary" type="submit">Send callback request</button>
+  </form>
+  <p id="callback-status" role="status"></p>
+ </section>
+</dialog>
+</body>
+</html>

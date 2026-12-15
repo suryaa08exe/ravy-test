@@ -2,6 +2,7 @@ import worker from '../dist/server/index.js';
 
 const routes=Object.freeze({
  home:'/',
+ colleges:'/colleges',
  student:'/student',studentProfile:'/student/profile',studentSaved:'/student/saved',
  studentBookings:'/student/bookings',studentEnquiries:'/student/enquiries',
  studentRecent:'/student/recently-viewed',studentEvents:'/student/events',
@@ -28,9 +29,12 @@ function enableOwnerLinks(body){
   .replace('RAVY does not publish your contact details without your approval.','RAVY keeps account contact details private and reviews listings before publishing.');
 }
 function accountHeaders(config){
- const authOrigin=config?' https://'+config.firebaseConfig.authDomain:'';
- return {'Content-Security-Policy':"default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com; style-src 'self'; img-src 'self' blob: https://www.google-analytics.com https://*.googleusercontent.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://analytics.google.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://storage.googleapis.com"+authOrigin+"; frame-src 'self' https://apis.google.com"+authOrigin+"; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'",
-  'X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
+ const customAuthDomain=config?.firebaseConfig?.authDomain;
+ const authOrigins=new Set(['https://ravytest.firebaseapp.com','https://accounts.google.com']);
+ if(customAuthDomain)authOrigins.add('https://'+customAuthDomain);
+ const authList=' '+[...authOrigins].join(' ');
+ return {'Content-Security-Policy':"default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com; style-src 'self'; img-src 'self' blob: https://www.google-analytics.com https://*.googleusercontent.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://analytics.google.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://storage.googleapis.com"+authList+"; frame-src 'self' https://apis.google.com"+authList+"; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'",
+  'X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY'};
 }
 export async function handle(request,env=process.env){
  const url=new URL(request.url);

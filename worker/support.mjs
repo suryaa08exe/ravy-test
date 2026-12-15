@@ -32,6 +32,7 @@ function guide(question,f,portal){
 }
 const pages={
  '/':'/index.html',
+ '/colleges':'/colleges.html',
  '/student':'/student.html',
  '/student/profile':'/student.html',
  '/student/saved':'/student.html',

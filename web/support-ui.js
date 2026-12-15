@@ -18,7 +18,7 @@ export function mountSupport(city){
  function add(text,type,section){
   const row=document.createElement('div'),p=document.createElement('p');
   row.className='support-msg '+type;p.textContent=text;row.append(p);
-  if(Object.hasOwn(sections,section)){const a=document.createElement('a');a.href='#'+section;a.textContent=sections[section];a.addEventListener('click',()=>modal.close());row.append(a);}
+  if(Object.hasOwn(sections,section)){const a=document.createElement('a');a.href=section==='colleges'?'/colleges':'/#'+section;a.textContent=sections[section];a.addEventListener('click',()=>modal.close());row.append(a);}
   log.append(row);while(log.children.length>24)log.firstElementChild.remove();log.scrollTop=log.scrollHeight;
  }
  async function ask(q){

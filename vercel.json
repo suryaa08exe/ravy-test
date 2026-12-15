@@ -6,6 +6,7 @@
   "trailingSlash": false,
   "rewrites": [
     {"source": "/", "destination": "/api/ravy?route=home"},
+    {"source": "/colleges", "destination": "/api/ravy?route=colleges"},
     {"source": "/student", "destination": "/api/ravy?route=student"},
     {"source": "/student/profile", "destination": "/api/ravy?route=studentProfile"},
     {"source": "/student/saved", "destination": "/api/ravy?route=studentSaved"},

@@ -81,9 +81,15 @@ function friendlyAuth(error, mode) {
       return 'Add ' + location.hostname + ' to Firebase Authentication Authorized Domains.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
-      return 'Google sign-in was cancelled.';
+      return error?.inIframe
+        ? 'Google pop-up sign-in is blocked inside this embedded preview. Open the page in a new browser tab or sign in with email & password.'
+        : 'Google sign-in was cancelled before completing.';
     case 'auth/popup-blocked':
-      return 'Pop-up was blocked by the browser. Allow pop-ups and try again.';
+      return 'Pop-up was blocked by the browser. Allow pop-ups for this site and try again.';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account already exists with this email using password sign-in. Sign in with your email and password.';
+    case 'auth/network-request-failed':
+      return 'Network error during sign-in. Check your connection and try again.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Wait a few minutes and try again.';
     default:

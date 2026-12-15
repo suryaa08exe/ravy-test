@@ -4,7 +4,7 @@
 <header class="sitehead">
  <div class="wrap headinner">
   <a class="logo brand-logo" href="#" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
-  <nav aria-label="Main navigation"><a href="#housing">Housing</a><a href="#food">Food</a><a href="#events">Events</a><a href="#colleges">Colleges</a></nav>
+  <nav aria-label="Main navigation"><a href="#housing">Housing</a><a href="#food">Food</a><a href="#events">Events</a><a href="/colleges">Colleges</a></nav>
   <div class="head-actions"><a class="head-owner" href="/list-your-business">List your business</a><button id="account" type="button" class="outline">Account</button></div>
  </div>
 </header>
@@ -52,7 +52,7 @@
     </g>
     <g fill="#ffd5ab"><circle cx="498" cy="170" r="3"/><circle cx="1040" cy="183" r="3"/><circle cx="1039" cy="337" r="4"/><circle cx="113" cy="269" r="3"/></g>
    </svg>
-   <div class="stage-caption"><p class="eyebrow">The RAVY directory</p><p>Start with your college.</p><a href="#colleges">Browse colleges</a></div>
+   <div class="stage-caption"><p class="eyebrow">The RAVY directory</p><p>Start with your college.</p><a href="/colleges">Browse colleges</a></div>
    <div class="stage-tags" aria-label="Explore categories"><a href="#housing">Housing</a><a href="#food">Food</a><a href="#events">Events</a></div>
   </div>
  </div>
@@ -63,16 +63,6 @@
 <section id="housing" class="shelf housing"><div class="shelfhead"><div><p class="eyebrow"><span id="housing-city">Stay</span></p><h2>PGs &amp; Hostels</h2><p>Compare rent, sharing, and what’s included.</p></div><div class="sectionicon" aria-hidden="true">⌂</div></div><div id="housing-results" class="list"></div></section>
 <section id="food" class="shelf food"><div class="shelfhead"><div><p class="eyebrow"><span id="food-city">Eat</span></p><h2>Mess &amp; Tiffin</h2><p>Look for meal plans that match your routine.</p></div><div class="sectionicon" aria-hidden="true">◒</div></div><div id="food-results" class="list"></div></section>
 <section id="services" class="shelf" aria-labelledby="services-title" hidden><div class="shelfhead"><div><p class="eyebrow">ON &amp; AROUND CAMPUS</p><h2 id="services-title">Student services</h2><p>Find local businesses that serve students.</p></div></div><div id="services-results" class="list"></div></section>
-<section id="colleges" class="shelf college-directory" aria-labelledby="college-directory-title">
-<div class="shelfhead"><div><p class="eyebrow" id="directory-city">CAMPUS DIRECTORY</p><h2 id="college-directory-title">Colleges &amp; Universities</h2><p>Search by name, neighbourhood, or AISHE code.</p></div><div class="sectionicon" aria-hidden="true">▦</div></div>
-<div class="directory-filters">
-<label>Find a college<input id="college-search" type="search" placeholder="Try NMIMS, Vashi or C-41431"></label>
-<label>Area<select id="college-area"><option value="">All college areas</option></select></label>
-</div>
-<p id="college-count" class="directory-count" role="status"></p>
-<ul id="college-results" class="directory-results"></ul>
-<div class="directory-foot"><button id="college-more" type="button" class="outline" hidden>Show more colleges</button><p>Source: <a href="https://dashboard.aishe.gov.in/hedirectory/" rel="noopener noreferrer" target="_blank">AISHE Higher Education Institution Directory</a> and official campus pages. Campus addresses determine city coverage, which may not include every college. Check current admissions and affiliation with the institution. <span id="bengaluru-source" hidden>Bengaluru uses AISHE records tagged Bengaluru Urban district; the directory may include campuses outside city limits.</span> <span id="delhi-source" hidden>Delhi covers the NCT of Delhi using the available AISHE snapshot, not the wider NCR. Noida, Gurugram and other NCR cities outside Delhi are not included.</span></p></div>
-</section>
 <section id="events" class="shelf event"><div class="shelfhead"><div><p class="eyebrow">GO / LOCAL &amp; ONLINE</p><h2>Campus &amp; student events</h2><p>Local events and online competitions, with organizer links.</p></div><div class="sectionicon" aria-hidden="true">✳</div></div><div id="events-results" class="list events-grid"></div></section>
 </div>
 <section id="owners" class="owner" aria-labelledby="owners-title">

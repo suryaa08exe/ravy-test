@@ -599,9 +599,17 @@ ui.login.addEventListener('submit', async (event) => {
     await checkAccess();
   } catch (error) {
     ui.login.elements.password.value = '';
-    message(ui.message, error?.code === 'auth/email-unverified'
+    const code = error?.code;
+    const msg = code === 'auth/email-unverified'
       ? 'Verify your email before signing in.'
-      : 'Email or password is incorrect.', 'error');
+      : code === 'auth/too-many-requests'
+        ? 'Too many sign-in attempts. Wait a few minutes and try again.'
+        : code === 'auth/operation-not-allowed'
+          ? 'Email/password sign-in is not enabled in Firebase Authentication.'
+          : code === 'auth/network-request-failed'
+            ? 'Network error while signing in. Check your connection and try again.'
+            : 'Email or password is incorrect. (Note: Gmail accounts created via Google Sign-In do not have a password until you use Forgot password.)';
+    message(ui.message, msg, 'error');
   } finally {
     button.disabled = false;
   }
@@ -615,9 +623,16 @@ $('admin-google-login').addEventListener('click', async () => {
     await db.signinWithGoogle();
     await checkAccess();
   } catch (error) {
-    message(ui.message, error?.code === 'auth/popup-closed-by-user'
-      ? 'Google sign-in was cancelled.'
-      : 'Could not complete Google sign-in.', 'error');
+    const msg = error?.code === 'auth/unauthorized-domain'
+      ? 'Add ' + location.hostname + ' to Firebase Authentication Authorized Domains.'
+      : error?.code === 'auth/popup-blocked'
+        ? 'Pop-up was blocked by the browser. Allow pop-ups for this site and try again.'
+        : (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request')
+          ? (error?.inIframe
+            ? 'Google pop-up sign-in is blocked inside this embedded preview. Open /ravy-admin in a new browser tab or sign in with email & password.'
+            : 'Google sign-in was cancelled before completing.')
+          : 'Could not complete Google sign-in.';
+    message(ui.message, msg, 'error');
   } finally {
     $('admin-google-login').disabled = false;
   }

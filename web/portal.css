@@ -27,6 +27,9 @@
 .portal-form>.primary,.portal-form>.outline{justify-self:start}
 .portal-auth-links{margin-top:1rem}
 .portal-auth-links .plain{text-align:left}
+.google-icon-btn{width:44px;height:44px;min-height:44px;padding:0;border-radius:999px;display:inline-grid;place-items:center;background:#fff;border:1px solid #d5d8e6}
+.google-icon-btn:not(:disabled):hover{background:#f4f5f9;border-color:#ff9870}
+.google-logo{display:block;width:20px;height:20px}
 .portal-help{font-size:.9rem;line-height:1.5}
 .portal-section-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.95rem}
 .portal-list{display:grid;gap:.72rem;margin-top:.75rem}
