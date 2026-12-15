@@ -21,6 +21,16 @@ service firebase.storage {
       return listing != null && !(path in listing.photo_paths);
     }
 
+    match /ravy-student-avatars/{uid}/{filename} {
+      allow get: if owner(uid) || admin();
+      allow create, update: if owner(uid) &&
+        filename.matches('^avatar-[0-9A-Za-z_-]{1,64}[.](jpg|jpeg|png|webp)$') &&
+        request.resource.size > 0 && request.resource.size <= 2 * 1024 * 1024 &&
+        request.resource.contentType.matches('^image/(jpeg|png|webp)$');
+      allow delete: if owner(uid);
+      allow list: if false;
+    }
+
     // No anonymous download or bucket listing. Applications should use
     // authenticated getBlob/getBytes, not long-lived getDownloadURL tokens.
     match /ravy-listing-photos/{uid}/{id}/{filename} {

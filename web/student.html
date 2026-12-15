@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#101012">
+ <meta name="robots" content="noindex, nofollow">
+ <title>Student Dashboard | RAVY</title>
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="stylesheet" href="/style.css">
+ <link rel="stylesheet" href="/portal.css">
+ <script type="module" src="/student.js"></script>
+</head>
+<body class="ravy-portal">
+<a class="skip" href="#student-main">Skip to student workspace</a>
+<header class="sitehead">
+ <div class="wrap headinner portal-head">
+  <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
+  <nav aria-label="Student portal navigation">
+   <a href="/#explore">Marketplace</a>
+   <a href="/#housing">PGs &amp; Hostels</a>
+   <a href="/#food">Mess &amp; Tiffin</a>
+   <a href="/#events">Events</a>
+  </nav>
+  <div class="head-actions">
+   <a class="head-owner" href="/list-your-business">For Owners</a>
+   <button type="button" class="outline" id="student-sign-out" hidden>Sign out</button>
+  </div>
+ </div>
+</header>
+<main class="wrap portal-main" id="student-main">
+ <header class="portal-intro">
+  <p class="eyebrow">RAVY FOR STUDENTS</p>
+  <h1 id="student-page-title">Your campus hub.</h1>
+  <p id="student-page-subtitle">Save PGs, hostels, mess plans and campus events across devices, manage your profile and track RAVY-coordinated bookings.</p>
+ </header>
+ <p id="student-status" class="portal-notice" role="status" aria-live="polite">Loading student portal…</p>
+
+ <section id="student-auth" class="portal-panel portal-narrow" aria-labelledby="student-auth-heading" hidden>
+  <h2 id="student-auth-heading">Student sign in</h2>
+  <p id="student-auth-lead" class="portal-help">Sign in to access your saved listings, student profile and campus dashboard.</p>
+  <form id="student-auth-form" method="post" class="portal-form">
+   <div id="student-signup-fields" class="portal-fields" hidden>
+    <label class="portal-span">Full name<input type="text" id="student-signup-name" name="fullName" maxlength="100" autocomplete="name" placeholder="e.g., Ananya Sharma"></label>
+    <label>City<select id="student-signup-city" name="city">
+     <option value="navi-mumbai">Navi Mumbai</option>
+     <option value="mumbai">Mumbai</option>
+     <option value="pune">Pune</option>
+     <option value="bengaluru">Bengaluru</option>
+     <option value="delhi">Delhi</option>
+    </select></label>
+    <label>Phone number (optional)<input type="tel" id="student-signup-phone" name="phone" maxlength="20" autocomplete="tel" placeholder="+91 98XXXXXX10"></label>
+    <label class="portal-span">College / University<input type="text" id="student-signup-college" name="college" maxlength="160" list="student-college-suggestions" placeholder="Start typing your college name"></label>
+    <label>Course<input type="text" id="student-signup-course" name="course" maxlength="100" placeholder="e.g., B.Tech CSE, MBA"></label>
+    <label>Academic year<select id="student-signup-year" name="academicYear">
+     <option value="">Select year</option>
+     <option value="1st Year">1st Year</option>
+     <option value="2nd Year">2nd Year</option>
+     <option value="3rd Year">3rd Year</option>
+     <option value="4th Year">4th Year</option>
+     <option value="5th Year">5th Year</option>
+     <option value="Postgraduate">Postgraduate</option>
+     <option value="Other">Other</option>
+    </select></label>
+   </div>
+   <label>Email address<input type="email" id="student-auth-email" name="email" maxlength="254" autocomplete="email" required></label>
+   <label id="student-auth-password-label">Password<input type="password" id="student-auth-password" name="password" autocomplete="current-password" minlength="1" maxlength="72" required></label>
+   <p id="student-auth-password-help" class="portal-help" hidden>Use at least 8 characters.</p>
+   <button class="primary" id="student-auth-submit" type="submit">Sign in</button>
+  </form>
+  <div class="portal-actions portal-auth-links">
+   <button class="outline" type="button" id="student-google-btn">Continue with Google</button>
+   <button class="plain" type="button" id="student-switch-mode">New student? Create an account</button>
+   <button class="plain" type="button" id="student-forgot-btn">Forgot password?</button>
+  </div>
+ </section>
+
+ <section id="student-verify" class="portal-panel portal-narrow" aria-labelledby="student-verify-heading" hidden>
+  <h2 id="student-verify-heading">Verify your email</h2>
+  <p id="student-verify-message"></p>
+  <div class="portal-actions">
+   <button class="primary" type="button" id="student-verify-login">Login</button>
+  </div>
+ </section>
+
+ <section id="student-dashboard" class="student-shell" aria-label="Student dashboard" hidden>
+  <nav class="student-nav" id="student-nav" aria-label="Student sections">
+   <a class="student-nav-link" href="/student" data-route="overview"><span>Overview</span></a>
+   <a class="student-nav-link" href="/student/profile" data-route="profile"><span>My Profile</span></a>
+   <a class="student-nav-link" href="/student/saved" data-route="saved"><span>Saved Listings</span><span class="student-badge" id="nav-saved-count">0</span></a>
+   <a class="student-nav-link" href="/student/bookings" data-route="bookings"><span>My Booking Requests</span><span class="student-badge" id="nav-bookings-count">0</span></a>
+   <a class="student-nav-link" href="/student/enquiries" data-route="enquiries"><span>My Enquiries</span><span class="student-badge" id="nav-enquiries-count">0</span></a>
+   <a class="student-nav-link" href="/student/recently-viewed" data-route="recently-viewed"><span>Recently Viewed</span></a>
+   <a class="student-nav-link" href="/student/events" data-route="events"><span>My Events</span></a>
+   <a class="student-nav-link" href="/student/notifications" data-route="notifications"><span>Notifications</span><span class="student-badge" id="nav-notifs-count">0</span></a>
+   <a class="student-nav-link" href="/student/settings" data-route="settings"><span>Settings</span></a>
+  </nav>
+
+  <div class="student-content">
+   <section id="view-overview" class="portal-stack" data-view="overview" hidden>
+    <div class="student-hero-card">
+     <div class="student-identity">
+      <div class="student-avatar" id="overview-avatar" aria-hidden="true">R</div>
+      <div class="student-identity-meta">
+       <p class="eyebrow">STUDENT OVERVIEW</p>
+       <h2 id="overview-name">Student</h2>
+       <p class="portal-help" id="overview-subtitle">Complete your college and city profile to personalize RAVY.</p>
+      </div>
+     </div>
+     <div class="portal-actions">
+      <a class="outline" href="/student/profile" data-nav="profile">Edit profile</a>
+      <a class="primary" href="/#explore">Browse marketplace</a>
+     </div>
+    </div>
+
+    <div class="portal-stats" aria-label="Student activity summary">
+     <article class="portal-stat-card"><p class="eyebrow">SAVED LISTINGS</p><p class="portal-stat-value" id="stat-saved">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">BOOKING REQUESTS</p><p class="portal-stat-value" id="stat-bookings">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">ENQUIRIES</p><p class="portal-stat-value" id="stat-enquiries">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">SAVED EVENTS</p><p class="portal-stat-value" id="stat-events">0</p></article>
+    </div>
+
+    <div class="student-grid-2">
+     <section class="portal-panel" aria-labelledby="overview-saved-heading">
+      <div class="portal-section-head">
+       <div><p class="eyebrow">SHORTLIST</p><h3 id="overview-saved-heading">Recently saved</h3></div>
+       <a class="plain" href="/student/saved" data-nav="saved">View all</a>
+      </div>
+      <div id="overview-saved-list" class="portal-list"></div>
+     </section>
+     <section class="portal-panel" aria-labelledby="overview-recent-heading">
+      <div class="portal-section-head">
+       <div><p class="eyebrow">ACTIVITY</p><h3 id="overview-recent-heading">Recently viewed</h3></div>
+       <a class="plain" href="/student/recently-viewed" data-nav="recently-viewed">View all</a>
+      </div>
+      <div id="overview-recent-list" class="portal-list"></div>
+     </section>
+    </div>
+   </section>
+
+   <section id="view-profile" class="portal-panel" data-view="profile" hidden>
+    <div class="portal-section-head">
+     <div><p class="eyebrow">STUDENT ACCOUNT</p><h2>My Profile</h2><p class="portal-help">Keep your campus, course and preferred city up to date.</p></div>
+    </div>
+    <div class="student-profile-photo">
+     <div class="student-avatar student-avatar-lg" id="profile-avatar-preview" aria-hidden="true">R</div>
+     <div class="portal-stack">
+      <label class="portal-help" for="profile-photo-input">Profile photo (JPG, PNG or WebP, max 2 MB)</label>
+      <div class="portal-actions">
+       <input type="file" id="profile-photo-input" accept="image/jpeg,image/png,image/webp">
+       <button type="button" class="outline" id="profile-photo-upload">Upload photo</button>
+      </div>
+      <p id="profile-photo-status" class="portal-help" role="status"></p>
+     </div>
+    </div>
+    <form id="student-profile-form" method="post" class="portal-form">
+     <div class="portal-fields">
+      <label>Full name<input type="text" id="profile-full-name" name="fullName" maxlength="100" required></label>
+      <label>Verified email<input type="email" id="profile-email" name="email" readonly></label>
+      <label>Phone number (optional)<input type="tel" id="profile-phone" name="phone" maxlength="20" placeholder="+91 98XXXXXX10"></label>
+      <label>Preferred city<select id="profile-city" name="city" required>
+       <option value="navi-mumbai">Navi Mumbai</option>
+       <option value="mumbai">Mumbai</option>
+       <option value="pune">Pune</option>
+       <option value="bengaluru">Bengaluru</option>
+       <option value="delhi">Delhi</option>
+      </select></label>
+      <label class="portal-span">College / University<input type="text" id="profile-college" name="college" maxlength="160" list="student-college-suggestions" placeholder="Search or enter your college"></label>
+      <label>Course<input type="text" id="profile-course" name="course" maxlength="100" placeholder="e.g., B.Tech Computer Science"></label>
+      <label>Academic year<select id="profile-year" name="academicYear">
+       <option value="">Select year</option>
+       <option value="1st Year">1st Year</option>
+       <option value="2nd Year">2nd Year</option>
+       <option value="3rd Year">3rd Year</option>
+       <option value="4th Year">4th Year</option>
+       <option value="5th Year">5th Year</option>
+       <option value="Postgraduate">Postgraduate</option>
+       <option value="Other">Other</option>
+      </select></label>
+     </div>
+     <div class="portal-actions">
+      <button type="submit" class="primary" id="profile-save-btn">Save profile</button>
+      <span id="profile-save-status" class="portal-help" role="status"></span>
+     </div>
+    </form>
+   </section>
+
+   <section id="view-saved" class="portal-panel" data-view="saved" hidden>
+    <div class="portal-section-head">
+     <div><p class="eyebrow">SYNCED SHORTLIST</p><h2>Saved Listings</h2><p class="portal-help" id="saved-summary-label">Saved hostels, PGs, mess plans and services synced to your account.</p></div>
+     <a class="outline" href="/#explore">Find more listings</a>
+    </div>
+    <div class="student-tabs" role="group" aria-label="Filter saved items">
+     <button type="button" class="student-tab" data-saved-filter="all" aria-pressed="true">All</button>
+     <button type="button" class="student-tab" data-saved-filter="housing" aria-pressed="false">PGs &amp; Hostels</button>
+     <button type="button" class="student-tab" data-saved-filter="food" aria-pressed="false">Mess &amp; Tiffin</button>
+     <button type="button" class="student-tab" data-saved-filter="services" aria-pressed="false">Services</button>
+     <button type="button" class="student-tab" data-saved-filter="event" aria-pressed="false">Events</button>
+    </div>
+    <div id="saved-items-list" class="portal-list"></div>
+   </section>
+
+   <section id="view-bookings" class="portal-panel" data-view="bookings" hidden>
+    <div class="portal-section-head">
+     <div><p class="eyebrow">RAVY COORDINATED</p><h2>My Booking Requests</h2><p class="portal-help">Track booking requests submitted through RAVY. RAVY coordinates availability directly with owners on your behalf.</p></div>
+     <a class="outline" href="/#housing">Explore PGs &amp; Hostels</a>
+    </div>
+    <div id="bookings-list" class="portal-list"></div>
+   </section>
+
+   <section id="view-enquiries" class="portal-panel" data-view="enquiries" hidden>
+    <div class="portal-section-head">
+     <div><p class="eyebrow">MANAGED COMMUNICATION</p><h2>My Enquiries</h2><p class="portal-help">Enquiries submitted to RAVY for mess plans, hostels and student services.</p></div>
+     <a class="outline" href="/#explore">Browse listings</a>
+    </div>
+    <div id="enquiries-list" class="portal-list"></div>
+   </section>
+
+   <section id="view-recently-viewed" class="portal-panel" data-view="recently-viewed" hidden>
+    <div class="portal-section-head">
+     <div><p class="eyebrow">BROWSING HISTORY</p><h2>Recently Viewed</h2><p class="portal-help">Listings and events you opened while signed in.</p></div>
+     <button type="button" class="outline" id="clear-recent-btn">Clear history</button>
+    </div>
+    <div id="recent-items-list" class="portal-list"></div>
+   </section>
+
+   <section id="view-events" class="portal-panel" data-view="events" hidden>
+    <div class="portal-section-head">
+     <div><p class="eyebrow">CAMPUS &amp; ONLINE</p><h2>My Events</h2><p class="portal-help">Saved events and upcoming opportunities around your selected city.</p></div>
+     <a class="outline" href="/#events">All campus events</a>
+    </div>
+    <div id="student-events-list" class="portal-list"></div>
+   </section>
+
+   <section id="view-notifications" class="portal-panel" data-view="notifications" hidden>
+    <div class="portal-section-head">
+     <div><p class="eyebrow">INBOX</p><h2>Notifications</h2><p class="portal-help">Account alerts and RAVY updates.</p></div>
+     <button type="button" class="outline" id="mark-all-read-btn">Mark all read</button>
+    </div>
+    <div id="notifications-list" class="portal-list"></div>
+   </section>
+
+   <section id="view-settings" class="portal-panel" data-view="settings" hidden>
+    <div class="portal-section-head">
+     <div><p class="eyebrow">PREFERENCES &amp; SECURITY</p><h2>Settings</h2><p class="portal-help">Control notification preferences and account security.</p></div>
+    </div>
+    <form id="student-settings-form" method="post" class="portal-form">
+     <label class="student-check-row">
+      <input type="checkbox" id="pref-booking-updates" checked>
+      <span><strong>Booking &amp; enquiry updates</strong><small>Receive status updates when RAVY coordinates with a property or service owner.</small></span>
+     </label>
+     <label class="student-check-row">
+      <input type="checkbox" id="pref-event-alerts" checked>
+      <span><strong>Campus event alerts</strong><small>Get reminders for saved competitions and fests in your city.</small></span>
+     </label>
+     <label class="student-check-row">
+      <input type="checkbox" id="pref-email-updates" checked>
+      <span><strong>Email notifications</strong><small>Allow RAVY to email important updates about your requests.</small></span>
+     </label>
+     <div class="portal-actions">
+      <button type="submit" class="primary" id="settings-save-btn">Save preferences</button>
+      <span id="settings-save-status" class="portal-help" role="status"></span>
+     </div>
+    </form>
+    <hr>
+    <div class="portal-section-head">
+     <div><h3>Account security</h3><p class="portal-help">Reset your password or sign out of this browser.</p></div>
+     <div class="portal-actions">
+      <button type="button" class="outline" id="settings-reset-password">Send password reset email</button>
+      <button type="button" class="outline" id="settings-sign-out">Sign out</button>
+     </div>
+    </div>
+   </section>
+  </div>
+ </section>
+</main>
+<datalist id="student-college-suggestions"></datalist>
+<footer class="wrap sitefoot portal-foot"><p>RAVY · Student Portal</p><a href="/">Back to marketplace</a></footer>
+</body>
+</html>

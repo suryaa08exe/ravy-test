@@ -16,7 +16,12 @@ assert.match(await(await get('/',env)).text(),/docs\.google\.com\/forms/);
 const home=await(await get('/?city=pune',active)).text();
 assert.match(home,/Pune <span>·<\/span> Bengaluru/);
 assert.match(home,/href="\/list-your-business"/);assert.doesNotMatch(home,/docs\.google\.com\/forms/);
-for(const path of ['/list-your-business','/owner-dashboard','/ravy-admin']){
+for(const path of [
+ '/list-your-business','/owner-dashboard','/ravy-admin',
+ '/student','/student/profile','/student/saved','/student/bookings',
+ '/student/enquiries','/student/recently-viewed','/student/events',
+ '/student/notifications','/student/settings'
+]){
  const p=await get(path,active);
  assert.equal(p.status,200,path);assert.match(p.headers.get('content-security-policy'),/identitytoolkit\.googleapis\.com/);
  assert.equal(p.headers.get('x-robots-tag'),'noindex, nofollow');
@@ -28,7 +33,9 @@ assert.equal((await get('/support-inbox')).status,302);
 const chat=await handle(new Request(u+'/api/ravy?route=supportChat',{method:'POST',headers:{'Origin':u,'Content-Type':'application/json'},body:'{"question":"Where can I list my business?","city":"pune"}'}),active);
 assert.equal(chat.status,200);assert.match((await chat.json()).text,/create an owner account/);
 const assets=await readdir('public-build');
-assert.ok(assets.includes('app.js')&&assets.includes('colleges.js')&&assets.includes('bengaluru-colleges.js'));assert.ok(!assets.some(p=>p.endsWith('.html')||p.includes('supabase-sdk')));
+assert.ok(assets.includes('app.js')&&assets.includes('student.js')&&assets.includes('colleges.js')&&assets.includes('bengaluru-colleges.js'));assert.ok(!assets.some(p=>p.endsWith('.html')||p.includes('supabase-sdk')));
 const data=await readFile('public-build/data.js','utf8');
 assert.match(data,/Smart Living PG/);assert.doesNotMatch(data,/(?<!\d)[6-9]\d{9}(?!\d)/);
-console.log('Vercel adapter passed: site routes, rollout gate, public config, privacy headers, legacy support handoff and masked vendor contacts.');
+const appSrc=await readFile('public-build/app.js','utf8');
+assert.doesNotMatch(appSrc,/wa\.me|tel:|Call owner|WhatsApp owner/);
+console.log('Vercel adapter passed: site routes, student portal routes, rollout gate, public config, privacy headers, legacy support handoff and masked vendor contacts.');

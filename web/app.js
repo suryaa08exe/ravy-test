@@ -108,7 +108,7 @@ const ext=(url,label)=>url?'<a class="outline" rel="noopener noreferrer" target=
 function preferred(p){return !prefs.college||p.college===prefs.college||p.colleges?.includes(prefs.college)||p.area===localColleges.find(c=>c.id===prefs.college)?.area;}
 function card(p,evt){const id=escapeHTML(p.id);
 return '<article class="card"><p class="eyebrow">'+escapeHTML(p.kind)+' · '+escapeHTML(p.area||cities[p.city]?.name||'Online')+'</p><h3>'+escapeHTML(p.title)+'</h3><p><strong>'+(evt?escapeHTML(p.dateLabel):(p.rates?.length?'From ':'')+money(p.price,p.unit)+(p.rates?.length?' per person':''))+'</strong></p><p>'+escapeHTML(evt?p.place:p.summary)+'</p><div class="actions">'+
-'<button type="button" class="outline" data-view="'+id+'">'+(evt?'Event details':p.callThroughRavyOnly?'View listing':'View &amp; contact')+'</button><button type="button" class="plain" data-save="'+id+'" aria-pressed="'+saved.has(p.id)+'" aria-label="'+(saved.has(p.id)?'Remove ':'Save ')+escapeHTML(p.title)+'">'+(saved.has(p.id)?'Saved':'Save')+'</button></div></article>'}
+'<button type="button" class="outline" data-view="'+id+'">'+(evt?'Event details':'View listing')+'</button><button type="button" class="plain" data-save="'+id+'" aria-pressed="'+saved.has(p.id)+'" aria-label="'+(saved.has(p.id)?'Remove ':'Save ')+escapeHTML(p.title)+'">'+(saved.has(p.id)?'Saved':'Save')+'</button></div></article>'}
 function render(){
 const q=$('search').value.trim().toLowerCase(),b=Number($('budget').value),c=localColleges.find(x=>x.id===prefs.college);
 const matches=p=>(!shortlist||saved.has(p.id))&&sameArea(p)&&(!q||[p.title,p.kind,p.area,p.summary,p.place].join(' ').toLowerCase().includes(q));
@@ -126,24 +126,43 @@ for(const section of ['housing','food','events']){
 const list=section==='events'?es:vs.filter(x=>x.group===section), isEvent=section==='events';
 $(section+'-results').innerHTML=list.map(p=>card(p,isEvent)).join('')||'<div class="empty"><b>'+ (shortlist?'Nothing saved here yet.':isEvent?'No upcoming events match this view.':!vendor.some(x=>x.group===section)?(section==='housing'?'Now onboarding PG and hostel owners in '+escapeHTML(place.name)+'.':'Now onboarding mess and tiffin owners in '+escapeHTML(place.name)+'.'):'No listings match these filters.')+'</b><p>'+(shortlist?'Browse the directory and tap Save on any listing or event.':isEvent?'Clear the area or search to see other events.':!vendor.some(x=>x.group===section)?'Owner-approved listings will appear here as they’re added.':'Try another college, area, or budget.')+'</p></div>';
 }}
-const phone=v=>/^\+[1-9][0-9]{9,14}$/.test(String(v))?String(v):'';
 let imageURLs=[];
+let signedInStudent=null, studentApi=null;
+function serializeSavedPayload(id){
+ const evt=allLiveEvents().find(x=>x.id===id), item=evt||allVendors.find(x=>x.id===id);
+ if(!item)return null;
+ return {
+  itemId:item.id,
+  itemType:evt?'event':'listing',
+  title:item.title,
+  kind:item.kind||'',
+  group:item.group||(evt?'event':'housing'),
+  city:item.city||city,
+  area:item.area||'',
+  price:Number(item.price)||0,
+  unit:item.unit||'month',
+  dateLabel:item.dateLabel||'',
+  place:item.place||'',
+  summary:item.summary||''
+ };
+}
 function clearListingPhotos(){for(const url of imageURLs)URL.revokeObjectURL(url);imageURLs=[];}
 function dialog(html){clearListingPhotos();back=document.activeElement;$('details-body').innerHTML=html;$('details').showModal();}
 function show(id){
-const evt=allLiveEvents().find(x=>x.id===id),p=evt||allVendors.find(x=>x.id===id);if(!p)return;
-const title='<p class="eyebrow">'+escapeHTML(p.kind)+' · '+escapeHTML(p.area||cities[p.city]?.name||'Online')+'</p><h2 id="details-title">'+escapeHTML(p.title)+'</h2>';
-if(evt){const open=!p.deadline||Date.parse(p.deadline)>Date.now();dialog(title+'<p><b>'+escapeHTML(p.dateLabel)+'</b> · '+escapeHTML(p.place)+'</p><p>'+escapeHTML(p.summary)+'</p>'+(p.deadlineLabel?'<p>'+escapeHTML(open?p.deadlineLabel:'Registration closed')+'</p>':'')+'<div class="actions">'+(open?ext(https(p.url),'Organizer / registration'):'')+(p.source!==p.url||!open?ext(https(p.source),'Source'):'')+'</div>');return;}
-const ref='RAVY-'+String(p.ref||p.id).toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,36), t=phone(p.trackedPhone)||(p.callThroughRavyOnly?'':phone(p.phone)), wa=p.callThroughRavyOnly?'':phone(p.whatsapp);
-const call=t?'<a class="primary" href="tel:'+t+'">'+(p.trackedPhone?'Call through RAVY':'Call owner')+'</a>':'';
-const msg=wa?ext(https('https://wa.me/'+wa.slice(1)+'?text='+encodeURIComponent('Hi! I found '+p.title+' on RAVY. Ref: '+ref+'. Can you share details?')),'WhatsApp owner'):'';
-const alt=p.callThroughRavyOnly?'':phone(p.alternatePhone), extraCall=alt?'<a class="outline" href="tel:'+alt+'">Call alternate number</a>':'';
-const rows=items=>'<dl class="listing-facts">'+items.map(([k,v])=>'<div><dt>'+escapeHTML(k)+'</dt><dd>'+escapeHTML(v)+'</dd></div>').join('')+'</dl>';
-const pendingCall=p.callThroughRavyOnly&&!t&&!p.portal?'<button type="button" class="outline" disabled>Call through RAVY</button><small>Coming soon. Calls aren’t available yet.</small>':'';
-const pricing=p.rates?.length?'<h3>Monthly rent per person</h3>'+rows(p.rates.map(([k,v])=>[k,'₹'+Number(v).toLocaleString('en-IN')])):'<p><b>'+money(p.price,p.unit)+'</b></p>';
-const terms=p.terms?.length?'<h3>Fees and availability</h3>'+rows(p.terms):'';
-const amenities=p.amenities?.length?'<h3>Amenities</h3><ul class="listing-amenities">'+p.amenities.map(a=>'<li>'+escapeHTML(a)+'</li>').join('')+'</ul>':'';
-dialog(title+(p.photoPaths?.length?'<div class="listing-gallery" aria-label="Listing photos" data-listing-photos></div>':'')+(p.address?'<p>'+escapeHTML(p.address)+'</p>':'')+'<div class="actions">'+(call+pendingCall+extraCall+msg+ext(https(p.mapUrl),'Google Maps &amp; photos')||'<p>Owner contact isn’t available yet.</p>')+'</div>'+pricing+terms+amenities+(p.details?'<p>'+escapeHTML(p.details)+'</p>':'')+'<p>Listing reference: <b>'+escapeHTML(ref)+'</b></p><p>Confirm the location, current prices, availability and payment terms directly with the owner. RAVY does not collect booking payments.</p>');
+ const evt=allLiveEvents().find(x=>x.id===id),p=evt||allVendors.find(x=>x.id===id);if(!p)return;
+ if(signedInStudent&&studentApi){
+  const payload=serializeSavedPayload(id);
+  if(payload)studentApi.recordRecentlyViewed(payload).catch(()=>{});
+ }
+ const title='<p class="eyebrow">'+escapeHTML(p.kind)+' · '+escapeHTML(p.area||cities[p.city]?.name||'Online')+'</p><h2 id="details-title">'+escapeHTML(p.title)+'</h2>';
+ if(evt){const open=!p.deadline||Date.parse(p.deadline)>Date.now();dialog(title+'<p><b>'+escapeHTML(p.dateLabel)+'</b> · '+escapeHTML(p.place)+'</p><p>'+escapeHTML(p.summary)+'</p>'+(p.deadlineLabel?'<p>'+escapeHTML(open?p.deadlineLabel:'Registration closed')+'</p>':'')+'<div class="actions">'+(open?ext(https(p.url),'Organizer / registration'):'')+(p.source!==p.url||!open?ext(https(p.source),'Source'):'')+'</div>');return;}
+ const ref='RAVY-'+String(p.ref||p.id).toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,36);
+ const rows=items=>'<dl class="listing-facts">'+items.map(([k,v])=>'<div><dt>'+escapeHTML(k)+'</dt><dd>'+escapeHTML(v)+'</dd></div>').join('')+'</dl>';
+ const pricing=p.rates?.length?'<h3>Monthly rent per person</h3>'+rows(p.rates.map(([k,v])=>[k,'₹'+Number(v).toLocaleString('en-IN')])):'<p><b>'+money(p.price,p.unit)+'</b></p>';
+ const terms=p.terms?.length?'<h3>Fees and availability</h3>'+rows(p.terms):'';
+ const amenities=p.amenities?.length?'<h3>Amenities</h3><ul class="listing-amenities">'+p.amenities.map(a=>'<li>'+escapeHTML(a)+'</li>').join('')+'</ul>':'';
+ const bookingAction=signedInStudent?'<a class="primary" href="/student/bookings">View booking portal</a>':'<a class="primary" href="/student">Sign in to request booking</a>';
+ dialog(title+(p.photoPaths?.length?'<div class="listing-gallery" aria-label="Listing photos" data-listing-photos></div>':'')+(p.address?'<p>'+escapeHTML(p.address)+'</p>':'')+'<div class="actions">'+bookingAction+ext(https(p.mapUrl),'Google Maps &amp; photos')+'</div><p>RAVY coordinates availability and bookings with the owner on your behalf. Direct owner phone numbers and personal contacts are kept private.</p>'+pricing+terms+amenities+(p.details?'<p>'+escapeHTML(p.details)+'</p>':'')+'<p>Listing reference: <b>'+escapeHTML(ref)+'</b></p>');
  const gallery=$('details-body').querySelector('[data-listing-photos]');
  if(gallery)approvedPhotoURLs(p.photoPaths).then(urls=>{
   if(!gallery.isConnected||!$('details').open){urls.forEach(u=>URL.revokeObjectURL(u));return;}
@@ -156,9 +175,26 @@ $('search').addEventListener('input',render);$('budget').addEventListener('chang
 $('reset').addEventListener('click',()=>{prefs={...defaults};shortlist=false;for(const id of ['area','search','budget'])$(id).value='';syncCampus();closeCampus();store();render()});
 $('saved').addEventListener('click',()=>{shortlist=!shortlist;if(shortlist){prefs={...defaults};for(const id of ['area','search','budget'])$(id).value='';syncCampus();closeCampus();store();}render()});
 $('details').addEventListener('close',()=>{clearListingPhotos();back?.focus();});
-document.querySelector('.sections').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.save;if(id){saved.has(id)?saved.delete(id):saved.add(id);store();render();([...document.querySelectorAll('[data-save]')].find(x=>x.dataset.save===id)||$('saved')).focus();}else if(b.dataset.view)show(b.dataset.view);});
-$('privacy').addEventListener('click',()=>dialog('<h2 id="details-title">Privacy on RAVY</h2><p>College, area and saved items are stored in this browser, not shared across devices. Browsing doesn’t require a RAVY account.</p><p>Calls, WhatsApp chats and event registrations are handled by the owner or organizer. Follow their privacy terms before sharing details. RAVY does not process payments here.</p><p>If you request a callback, RAVY saves your number, city, topic and preferred time for follow-up. Don’t put your number in the support chat.</p>'));
-renderColleges();render();mountAccount();mountSupport(city);
+document.querySelector('.sections').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.save;if(id){const removing=saved.has(id);if(removing)saved.delete(id);else saved.add(id);store();render();([...document.querySelectorAll('[data-save]')].find(x=>x.dataset.save===id)||$('saved')).focus();if(signedInStudent&&studentApi){if(removing)studentApi.removeSavedItem(id).catch(()=>{});else{const payload=serializeSavedPayload(id);if(payload)studentApi.saveStudentItem(payload).catch(()=>{});}}}else if(b.dataset.view)show(b.dataset.view);});
+$('privacy').addEventListener('click',()=>dialog('<h2 id="details-title">Privacy on RAVY</h2><p>Signed-in students sync saved items and profile preferences to their RAVY account. Browsing without an account stores filters in this browser only.</p><p>RAVY coordinates booking enquiries centrally and does not expose direct owner phone numbers or personal email addresses to students.</p><p>If you request a callback, RAVY saves your number, city, topic and preferred time for follow-up. Don’t put your number in the support chat.</p>'));
+renderColleges();render();
+mountAccount({
+ currentCity:city,
+ onAuthChange:async(user,api)=>{
+  signedInStudent=user;
+  studentApi=api;
+  if(!user||!api)return;
+  try{
+   await api.ensureStudentProfile({city});
+   const localPayloads=[...saved].map(serializeSavedPayload).filter(Boolean);
+   const synced=localPayloads.length?await api.syncLocalSavedItems(localPayloads):await api.listSavedItems();
+   saved=new Set(synced.map(x=>x.itemId||x.id));
+   store();
+   render();
+  }catch{}
+ }
+});
+mountSupport(city);
 if(allVendors.some(p=>p.id===listingId))show(listingId);
 if(portalEnabled)publicListings().then(items=>{
  if(!items.length)return;

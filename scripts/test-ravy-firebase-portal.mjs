@@ -51,13 +51,26 @@ const sdk = {
     collection: (_fs, ...segments) => segments.join('/'),
     doc: (_fs, ...segments) => segments.join('/'),
     limit: (n) => ({ op: 'limit', n }),
+    where: (field, op, val) => ({ op: 'where', field, cond: op, val }),
     query: (path, ...opts) => ({ path, opts }),
     serverTimestamp: () => ts,
     getDoc: async (path) => snap(path),
     setDoc: async (path, data) => put(path, data),
+    updateDoc: async (path, data) => {
+      const existing = db.get(path) || {};
+      const copy = { ...existing };
+      for (const [k, v] of Object.entries(data)) copy[k] = v === ts ? nowClock() : v;
+      db.set(path, copy);
+    },
+    deleteDoc: async (path) => {
+      db.delete(path);
+    },
     getDocs: async ({ path, opts }) => {
       let keys = [...db.keys()].filter((k) => k.startsWith(path + '/') && k.slice(path.length + 1).indexOf('/') === -1);
       for (const op of opts) {
+        if (op.op === 'where' && op.cond === '==') {
+          keys = keys.filter((k) => db.get(k)?.[op.field] === op.val);
+        }
         if (op.op === 'limit') keys = keys.slice(0, op.n);
       }
       return { docs: keys.map(snap), size: keys.length };
@@ -166,7 +179,7 @@ const { client } = module.namespace;
 const owner = await client();
 const student = await client({ role: 'student' });
 assert.equal(owner.authOnly, false);
-assert.equal(student.authOnly, true);
+assert.equal(student.authOnly, false);
 assert.equal(owner.storageEnabled, false);
 assert.ok(authByApp.has('ravy-owner') && authByApp.has('ravy-student'));
 
@@ -213,6 +226,40 @@ assert.equal(googleUser.email, 'google@example.test');
 assert.equal((await student.getUser()).email, 'google@example.test');
 assert.equal(await owner.getUser(), null);
 
+const studentProfile = await student.ensureStudentProfile({
+  fullName: 'Ananya Sharma',
+  city: 'pune',
+  college: 'Symbiosis Centre for Management Studies',
+  course: 'BBA',
+  academicYear: '2nd Year',
+});
+assert.equal(studentProfile.role, 'student');
+assert.equal(studentProfile.city, 'pune');
+
+const updatedProfile = await student.saveStudentProfile({ academicYear: '3rd Year' });
+assert.equal(updatedProfile.academicYear, '3rd Year');
+
+await student.saveStudentItem({
+  itemId: 'smart-living-pg-viman-nagar',
+  itemType: 'listing',
+  title: 'Smart Living PG',
+  kind: 'PG',
+  group: 'housing',
+  city: 'pune',
+  area: 'Viman Nagar',
+  price: 15000,
+});
+assert.equal((await student.listSavedItems()).length, 1);
+await student.recordRecentlyViewed({
+  itemId: 'smart-living-pg-viman-nagar',
+  itemType: 'listing',
+  title: 'Smart Living PG',
+});
+assert.equal((await student.listRecentlyViewed()).length, 1);
+assert.equal((await student.listNotifications()).length, 1);
+await student.removeSavedItem('smart-living-pg-viman-nagar');
+assert.equal((await student.listSavedItems()).length, 0);
+
 await owner.reset(email);
 assert.equal(inbox.at(-1).mode, 'reset');
 
@@ -231,13 +278,14 @@ assert.match(authSrc, /Email or password is incorrect/);
 assert.match(authSrc, /User already exists\. Please sign in/);
 assert.match(authSrc, /We have sent you a verification email to /);
 
-for (const name of ['owners', 'admin']) {
+for (const name of ['owners', 'admin', 'student']) {
   const markup = await html(name);
   const source = await readFile(new URL('web/' + name + '.js', root), 'utf8');
   const ids = new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]));
   for (const match of source.matchAll(/\$\('([a-z-]+)'\)/g)) assert.ok(ids.has(match[1]), name + ': missing ' + match[1]);
   assert.doesNotMatch(source, /supabase|\.rpc\(/i);
+  assert.doesNotMatch(markup, /style\s*=/i);
   for (const form of markup.matchAll(/<form\b[^>]*>/g)) assert.match(form[0], /method="(?:post|dialog)"/i);
 }
 
-console.log('Firebase Auth + Firestore workspace smoke passed: verification gating, users/{uid} CRUD, subcollection isolation, no Storage imports, no browser prompts, working form IDs.');
+console.log('Firebase Auth + Firestore smoke passed: verification gating, student profile/saved/recent/notifications CRUD, owner workspace CRUD, no browser prompts, CSP-safe markup.');

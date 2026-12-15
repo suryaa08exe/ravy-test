@@ -2,15 +2,89 @@
   "entities": {
     "UserAccount": {
       "title": "User Account",
-      "description": "Authenticated user workspace account metadata.",
+      "description": "Authenticated user workspace account or student profile metadata.",
       "type": "object",
       "properties": {
+        "role": { "type": "string", "enum": ["student", "owner"] },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
         "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "college": { "type": "string", "maxLength": 160 },
+        "collegeId": { "type": "string", "maxLength": 80 },
+        "course": { "type": "string", "maxLength": 100 },
+        "academicYear": { "type": "string", "maxLength": 40 },
+        "city": { "type": "string", "enum": ["navi-mumbai", "mumbai", "pune", "bengaluru", "delhi"] },
+        "photoPath": { "type": "string", "maxLength": 256 },
+        "preferences": {
+          "type": "object",
+          "properties": {
+            "emailUpdates": { "type": "boolean" },
+            "bookingUpdates": { "type": "boolean" },
+            "eventAlerts": { "type": "boolean" }
+          }
+        },
         "plan": { "type": "string", "enum": ["free", "pro", "team"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "email", "createdAt"]
+    },
+    "SavedListing": {
+      "title": "Saved Listing or Event",
+      "description": "Persistent student bookmark for a listing or event.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemType": { "type": "string", "enum": ["listing", "event"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kind": { "type": "string", "maxLength": 80 },
+        "group": { "type": "string", "maxLength": 40 },
+        "city": { "type": "string", "maxLength": 40 },
+        "area": { "type": "string", "maxLength": 120 },
+        "price": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 40 },
+        "dateLabel": { "type": "string", "maxLength": 120 },
+        "place": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["itemId", "itemType", "title", "savedAt"]
+    },
+    "RecentlyViewedItem": {
+      "title": "Recently Viewed Item",
+      "description": "Listing or event recently opened by a student.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemType": { "type": "string", "enum": ["listing", "event"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kind": { "type": "string", "maxLength": 80 },
+        "group": { "type": "string", "maxLength": 40 },
+        "city": { "type": "string", "maxLength": 40 },
+        "area": { "type": "string", "maxLength": 120 },
+        "price": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 40 },
+        "dateLabel": { "type": "string", "maxLength": 120 },
+        "place": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "viewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["itemId", "itemType", "title", "viewedAt"]
+    },
+    "UserNotification": {
+      "title": "User Notification",
+      "description": "In-app notification record for a student.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 500 },
+        "type": { "type": "string", "maxLength": 40 },
+        "link": { "type": "string", "maxLength": 200 },
+        "read": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["displayName", "email", "plan", "createdAt"]
+      "required": ["title", "read", "createdAt"]
     },
     "UserFolder": {
       "title": "User Folder",
@@ -60,7 +134,19 @@
   "firestore": {
     "/users/{uid}": {
       "schema": { "$ref": "#/entities/UserAccount" },
-      "description": "Per-user workspace root document."
+      "description": "Per-user workspace or student profile document."
+    },
+    "/users/{uid}/savedListings/{itemId}": {
+      "schema": { "$ref": "#/entities/SavedListing" },
+      "description": "Saved listings and events belonging to the authenticated student."
+    },
+    "/users/{uid}/recentlyViewed/{itemId}": {
+      "schema": { "$ref": "#/entities/RecentlyViewedItem" },
+      "description": "Recently viewed listings and events belonging to the authenticated student."
+    },
+    "/users/{uid}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Notifications belonging to the authenticated student."
     },
     "/users/{uid}/folders/{folderId}": {
       "schema": { "$ref": "#/entities/UserFolder" },

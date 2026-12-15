@@ -42,6 +42,71 @@ service cloud.firestore {
         d.createdAt is timestamp;
     }
 
+    function studentPreferencesShape(p) {
+      return p is map &&
+        p.keys().hasOnly(['emailUpdates', 'bookingUpdates', 'eventAlerts']) &&
+        (!('emailUpdates' in p) || p.emailUpdates is bool) &&
+        (!('bookingUpdates' in p) || p.bookingUpdates is bool) &&
+        (!('eventAlerts' in p) || p.eventAlerts is bool);
+    }
+
+    function studentUserDocShape(d) {
+      return d.keys().hasAll(['role', 'fullName', 'displayName', 'email', 'city', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly([
+          'role', 'fullName', 'displayName', 'email', 'phone',
+          'college', 'collegeId', 'course', 'academicYear', 'city',
+          'photoPath', 'preferences', 'createdAt', 'updatedAt'
+        ]) &&
+        d.role == 'student' &&
+        text(d.fullName, 1, 100) &&
+        text(d.displayName, 1, 100) &&
+        text(d.email, 3, 254) &&
+        d.email == request.auth.token.get('email', '') &&
+        d.city in ['navi-mumbai', 'mumbai', 'pune', 'bengaluru', 'delhi'] &&
+        (!('phone' in d) || d.phone == '' || (text(d.phone, 7, 20) && d.phone.matches('^[+]?[0-9\\s()-]{7,20}$'))) &&
+        (!('college' in d) || text(d.college, 0, 160)) &&
+        (!('collegeId' in d) || text(d.collegeId, 0, 80)) &&
+        (!('course' in d) || text(d.course, 0, 100)) &&
+        (!('academicYear' in d) || text(d.academicYear, 0, 40)) &&
+        (!('photoPath' in d) || d.photoPath == '' || (d.photoPath is string &&
+          d.photoPath.matches('^' + request.auth.uid + '/avatar-[0-9A-Za-z_-]{1,64}[.](jpg|jpeg|png|webp)$'))) &&
+        (!('preferences' in d) || studentPreferencesShape(d.preferences)) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function catalogItemShape(d, id, timeKey) {
+      return d.keys().hasAll(['itemId', 'itemType', 'title', timeKey]) &&
+        d.keys().hasOnly([
+          'itemId', 'itemType', 'title', 'kind', 'group', 'city',
+          'area', 'price', 'unit', 'dateLabel', 'place', 'summary', timeKey
+        ]) &&
+        d.itemId == id &&
+        d.itemType in ['listing', 'event'] &&
+        text(d.title, 1, 160) &&
+        (!('kind' in d) || text(d.kind, 0, 80)) &&
+        (!('group' in d) || text(d.group, 0, 40)) &&
+        (!('city' in d) || text(d.city, 0, 40)) &&
+        (!('area' in d) || text(d.area, 0, 120)) &&
+        (!('price' in d) || (d.price is number && d.price >= 0 && d.price <= 10000000)) &&
+        (!('unit' in d) || text(d.unit, 0, 40)) &&
+        (!('dateLabel' in d) || text(d.dateLabel, 0, 120)) &&
+        (!('place' in d) || text(d.place, 0, 160)) &&
+        (!('summary' in d) || text(d.summary, 0, 400)) &&
+        d[timeKey] is timestamp;
+    }
+
+    function notificationShape(d) {
+      return d.keys().hasAll(['title', 'read', 'createdAt']) &&
+        d.keys().hasOnly(['title', 'body', 'type', 'link', 'read', 'createdAt']) &&
+        text(d.title, 1, 140) &&
+        (!('body' in d) || text(d.body, 0, 500)) &&
+        (!('type' in d) || text(d.type, 0, 40)) &&
+        (!('link' in d) || text(d.link, 0, 200)) &&
+        d.read is bool &&
+        d.createdAt is timestamp;
+    }
+
     function folderShape(d) {
       return exactly(d, ['name', 'createdAt']) &&
         text(d.name, 1, 80) &&
@@ -104,8 +169,6 @@ service cloud.firestore {
     }
 
     function amenitiesAreSafe(items) {
-      // The comma round trip rejects non-string items and embedded delimiters.
-      // It avoids evaluating 30 individual checks for each batched write.
       return items is list && items.size() <= 30 &&
         (items.size() == 0 ||
           (items.join(',').split(',') == items &&
@@ -171,14 +234,60 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow get: if own(uid);
-      allow list: if false;
-      allow create: if own(uid) && userDocShape(request.resource.data) &&
-        request.resource.data.createdAt == request.time;
-      allow update: if own(uid) && userDocShape(request.resource.data) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']) &&
-        request.resource.data.createdAt == resource.data.createdAt;
+      allow get: if own(uid) || admin();
+      allow list: if admin();
+      allow create: if own(uid) && (
+        (userDocShape(request.resource.data) && request.resource.data.createdAt == request.time) ||
+        (studentUserDocShape(request.resource.data) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time)
+      );
+      allow update: if own(uid) && (
+        (userDocShape(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']) &&
+          request.resource.data.createdAt == resource.data.createdAt) ||
+        (resource.data.role == 'student' &&
+          studentUserDocShape(request.resource.data) &&
+          request.resource.data.role == 'student' &&
+          request.resource.data.email == resource.data.email &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'fullName', 'displayName', 'phone', 'college', 'collegeId',
+            'course', 'academicYear', 'city', 'photoPath', 'preferences', 'updatedAt'
+          ]))
+      );
       allow delete: if false;
+
+      match /savedListings/{itemId} {
+        allow get: if own(uid) && isValidId(itemId);
+        allow list: if own(uid);
+        allow create, update: if own(uid) && isValidId(itemId) &&
+          catalogItemShape(request.resource.data, itemId, 'savedAt') &&
+          request.resource.data.savedAt == request.time;
+        allow delete: if own(uid) && isValidId(itemId);
+      }
+
+      match /recentlyViewed/{itemId} {
+        allow get: if own(uid) && isValidId(itemId);
+        allow list: if own(uid);
+        allow create, update: if own(uid) && isValidId(itemId) &&
+          catalogItemShape(request.resource.data, itemId, 'viewedAt') &&
+          request.resource.data.viewedAt == request.time;
+        allow delete: if own(uid) && isValidId(itemId);
+      }
+
+      match /notifications/{notifId} {
+        allow get: if own(uid) && isValidId(notifId);
+        allow list: if own(uid);
+        allow create: if (admin() || own(uid)) && isValidId(notifId) &&
+          notificationShape(request.resource.data) &&
+          request.resource.data.createdAt == request.time;
+        allow update: if own(uid) && isValidId(notifId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
+          request.resource.data.read is bool;
+        allow delete: if own(uid) && isValidId(notifId);
+      }
 
       match /folders/{folderId} {
         allow get: if own(uid) && isValidId(folderId);
@@ -233,6 +342,16 @@ service cloud.firestore {
       }
     }
 
+    match /bookingRequests/{id} {
+      allow read: if own(resource.data.studentId) || admin();
+      allow write: if false;
+    }
+
+    match /enquiries/{id} {
+      allow read: if own(resource.data.studentId) || admin();
+      allow write: if false;
+    }
+
     match /ravy_owner_profiles/{id} {
       allow get: if own(id) || admin();
       allow list: if admin();
@@ -283,7 +402,6 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
-    // Future intake credentials and contacts, if added, are server-only.
     match /{path=**} {
       allow read, write: if false;
     }

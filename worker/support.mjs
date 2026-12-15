@@ -27,10 +27,24 @@ function guide(question,f,portal){
  if(/\bpgs?\b|hostel|rent|room|housing|stay/.test(q))return {text:f.housing.length?'Open PGs & Hostels to compare prices and areas in '+f.city+'. Confirm availability directly with the owner.':portal?'Open PGs & Hostels to see current listings in '+f.city+'.':'There are no owner-approved PG or hostel listings in '+f.city+' yet. RAVY is onboarding owners; we don’t have live rates or available beds to quote.',section:'housing'};
  if(/college|campus|university|univ|nmims|nmims|aishe/.test(q))return {text:'Choose your city, then type a college name in Explore near you. Open Colleges & Universities to browse by area or AISHE code.',section:'colleges'};
  if(/event|festival|fest|workshop|competition/.test(q))return {text:f.events.length?'Upcoming options for '+f.city+' include '+f.events.slice(0,3).join(', ')+'. Check Campus Events for the organizer’s entry details.':'There aren’t any upcoming events in this view. Check Campus Events or switch cities.',section:'events'};
- if(/sign[ -]?in|log[ -]?in|account|register/.test(q))return {text:'You can browse without an account. Saved items are kept in this browser; student sign-in is not connected yet.',section:''};
+ if(/sign[ -]?in|log[ -]?in|account|register/.test(q))return {text:'Students can sign in or register on the Student Portal (/student), and business owners can apply via List your business.',section:''};
  return {text:'I can help with PGs, food, colleges, events, or listing a business. Pick a topic above. If you need something else, request a callback below.',section:''};
 }
-const pages={'/':'/index.html','/list-your-business':'/owners.html','/owner-dashboard':'/owners.html','/ravy-admin':'/admin.html'};
+const pages={
+ '/':'/index.html',
+ '/student':'/student.html',
+ '/student/profile':'/student.html',
+ '/student/saved':'/student.html',
+ '/student/bookings':'/student.html',
+ '/student/enquiries':'/student.html',
+ '/student/recently-viewed':'/student.html',
+ '/student/events':'/student.html',
+ '/student/notifications':'/student.html',
+ '/student/settings':'/student.html',
+ '/list-your-business':'/owners.html',
+ '/owner-dashboard':'/owners.html',
+ '/ravy-admin':'/admin.html'
+};
 export default {async fetch(r){
  const path=new URL(r.url).pathname;
  if(path==='/api/support/chat'){
