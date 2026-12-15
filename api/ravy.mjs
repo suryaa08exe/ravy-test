@@ -6,7 +6,7 @@ const routes=Object.freeze({
  studentBookings:'/student/bookings',studentEnquiries:'/student/enquiries',
  studentRecent:'/student/recently-viewed',studentEvents:'/student/events',
  studentNotifications:'/student/notifications',studentSettings:'/student/settings',
- registration:'/list-your-business',owners:'/owner-dashboard',admin:'/ravy-admin',
+ registration:'/list-your-business',owners:'/owner-dashboard',ownerAlias:'/owner',admin:'/ravy-admin',adminAlias:'/admin',
  config:'/api/ravy-owner/config',supportStatus:'/api/support/status',supportChat:'/api/support/chat',supportCallback:'/api/support/callback',supportInbox:'/support-inbox'
 });
 const names=new Map(Object.entries(routes).map(([name,path])=>[path,name]));
@@ -60,7 +60,7 @@ export async function handle(request,env=process.env){
  if(!['GET','HEAD'].includes(method))return new Response('Method not allowed',{status:405,headers:noStore});
  const response=await worker.fetch(new Request(new URL(path,url.origin),{method}),{});
  const headers=new Headers(response.headers);
- if(['registration','owners','admin','student','studentProfile','studentSaved','studentBookings','studentEnquiries','studentRecent','studentEvents','studentNotifications','studentSettings'].includes(name)){
+ if(['registration','owners','ownerAlias','admin','adminAlias','student','studentProfile','studentSaved','studentBookings','studentEnquiries','studentRecent','studentEvents','studentNotifications','studentSettings'].includes(name)){
   for(const [key,value] of Object.entries(accountHeaders(config)))headers.set(key,value);
  }
  let body=response.body;

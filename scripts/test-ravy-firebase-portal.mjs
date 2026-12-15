@@ -260,6 +260,43 @@ assert.equal((await student.listNotifications()).length, 1);
 await student.removeSavedItem('smart-living-pg-viman-nagar');
 assert.equal((await student.listSavedItems()).length, 0);
 
+// Owner application + Admin review workflow
+await owner.signin(email, password);
+const submittedApp = await owner.saveOwnerApplication({
+  ownerName: 'Rajesh Kulkarni',
+  phone: '+919820012345',
+  businessName: 'Sunshine PG',
+  category: 'housing',
+  city: 'pune',
+  locality: 'Viman Nagar',
+  address: 'Plot 14, Viman Nagar, Pune',
+  acceptedTerms: true,
+}, true);
+assert.equal(submittedApp.status, 'submitted');
+
+const adminClient = await client({ role: 'admin' });
+assert.ok(authByApp.has('ravy-admin'));
+users.set('admin@example.test', {
+  uid: 'admin_uid_001',
+  email: 'admin@example.test',
+  password,
+  emailVerified: true,
+  isAdmin: true,
+  reload: async () => {},
+});
+await adminClient.signin('admin@example.test', password);
+assert.equal(await adminClient.isAdmin(), true);
+const appsPage = await adminClient.adminList('applications', { status: 'submitted' });
+assert.equal(appsPage.rows.length, 1);
+const reviewedApp = await adminClient.adminReviewOwnerApplication(ownerId, {
+  status: 'approved',
+  reviewNote: 'Verified documents and property details.',
+  internalNotes: 'Checked ID',
+});
+assert.equal(reviewedApp.status, 'approved');
+await owner.signout();
+await adminClient.signout();
+
 await owner.reset(email);
 assert.equal(inbox.at(-1).mode, 'reset');
 

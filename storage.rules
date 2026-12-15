@@ -7,7 +7,10 @@ service firebase.storage {
         request.auth.token.get('email_verified', false) == true;
     }
     function admin() {
-      return verified() && request.auth.token.get('ravyAdmin', false) == true;
+      return verified() && (
+        request.auth.token.get('ravyAdmin', false) == true ||
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+      );
     }
     function owner(uid) {
       return verified() && request.auth.uid == uid;
@@ -27,6 +30,17 @@ service firebase.storage {
         filename.matches('^avatar-[0-9A-Za-z_-]{1,64}[.](jpg|jpeg|png|webp)$') &&
         request.resource.size > 0 && request.resource.size <= 2 * 1024 * 1024 &&
         request.resource.contentType.matches('^image/(jpeg|png|webp)$');
+      allow delete: if owner(uid);
+      allow list: if false;
+    }
+
+    match /ravy-owner-docs/{uid}/{filename} {
+      allow get: if owner(uid) || admin();
+      allow create, update: if owner(uid) &&
+        filename.matches('^doc-[0-9A-Za-z_-]{1,80}[.](jpg|jpeg|png|webp|pdf)$') &&
+        request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024 &&
+        (request.resource.contentType.matches('^image/(jpeg|png|webp)$') ||
+          request.resource.contentType == 'application/pdf');
       allow delete: if owner(uid);
       allow list: if false;
     }

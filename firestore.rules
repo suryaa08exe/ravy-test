@@ -8,7 +8,11 @@ service cloud.firestore {
     }
 
     function admin() {
-      return verified() && request.auth.token.get('ravyAdmin', false) == true;
+      return verified() && (
+        request.auth.token.get('ravyAdmin', false) == true ||
+        (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true)
+      );
     }
 
     function own(ownerId) {
@@ -73,6 +77,72 @@ service cloud.firestore {
         (!('preferences' in d) || studentPreferencesShape(d.preferences)) &&
         d.createdAt is timestamp &&
         d.updatedAt is timestamp;
+    }
+
+    function matchOwnerDoc(path, uid) {
+      return path is string &&
+        path.matches('^' + uid + '/doc-[0-9A-Za-z_-]{1,80}[.](jpg|jpeg|png|webp|pdf)$');
+    }
+
+    function ownerDocPaths(value, uid) {
+      return value is list && value.size() <= 5 && value.toSet().size() == value.size() &&
+        (value.size() < 1 || matchOwnerDoc(value[0], uid)) &&
+        (value.size() < 2 || matchOwnerDoc(value[1], uid)) &&
+        (value.size() < 3 || matchOwnerDoc(value[2], uid)) &&
+        (value.size() < 4 || matchOwnerDoc(value[3], uid)) &&
+        (value.size() < 5 || matchOwnerDoc(value[4], uid));
+    }
+
+    function ownerApplicationShape(d, uid) {
+      return d.keys().hasAll([
+          'ownerId', 'ownerName', 'email', 'phone', 'businessName',
+          'category', 'city', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        d.keys().hasOnly([
+          'ownerId', 'ownerName', 'designation', 'email', 'phone', 'alternatePhone',
+          'businessName', 'category', 'city', 'locality', 'address', 'nearbyColleges',
+          'mapUrl', 'priceRange', 'operatingSince', 'summary', 'docPaths',
+          'acceptedTerms', 'status', 'reviewNote', 'internalNotes',
+          'reviewedBy', 'reviewedAt', 'statusHistory', 'createdAt', 'updatedAt'
+        ]) &&
+        d.ownerId == uid &&
+        text(d.ownerName, 1, 100) &&
+        (!('designation' in d) || text(d.designation, 0, 80)) &&
+        text(d.email, 3, 254) &&
+        text(d.phone, 7, 20) &&
+        (!('alternatePhone' in d) || d.alternatePhone == '' || text(d.alternatePhone, 7, 20)) &&
+        text(d.businessName, 1, 140) &&
+        d.category in ['housing', 'food', 'student-services', 'other'] &&
+        d.city in ['navi-mumbai', 'mumbai', 'pune', 'bengaluru', 'delhi'] &&
+        (!('locality' in d) || text(d.locality, 0, 120)) &&
+        (!('address' in d) || text(d.address, 0, 320)) &&
+        (!('nearbyColleges' in d) || text(d.nearbyColleges, 0, 240)) &&
+        (!('mapUrl' in d) || text(d.mapUrl, 0, 400)) &&
+        (!('priceRange' in d) || text(d.priceRange, 0, 80)) &&
+        (!('operatingSince' in d) || text(d.operatingSince, 0, 40)) &&
+        (!('summary' in d) || text(d.summary, 0, 2000)) &&
+        (!('docPaths' in d) || ownerDocPaths(d.docPaths, uid)) &&
+        (!('acceptedTerms' in d) || d.acceptedTerms is bool) &&
+        d.status in ['draft', 'submitted', 'under_review', 'more_info_required', 'approved', 'rejected', 'suspended'] &&
+        (!('reviewNote' in d) || text(d.reviewNote, 0, 1500)) &&
+        (!('internalNotes' in d) || text(d.internalNotes, 0, 2000)) &&
+        (!('reviewedBy' in d) || text(d.reviewedBy, 0, 254)) &&
+        (!('reviewedAt' in d) || d.reviewedAt == null || d.reviewedAt is timestamp) &&
+        (!('statusHistory' in d) || (d.statusHistory is list && d.statusHistory.size() <= 40)) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function auditLogShape(d) {
+      return d.keys().hasAll(['actorUid', 'targetType', 'targetId', 'action', 'createdAt']) &&
+        d.keys().hasOnly(['actorUid', 'actorEmail', 'targetType', 'targetId', 'action', 'note', 'createdAt']) &&
+        d.actorUid == request.auth.uid &&
+        (!('actorEmail' in d) || text(d.actorEmail, 0, 254)) &&
+        text(d.targetType, 1, 60) &&
+        text(d.targetId, 1, 128) &&
+        text(d.action, 1, 80) &&
+        (!('note' in d) || text(d.note, 0, 1500)) &&
+        d.createdAt is timestamp;
     }
 
     function catalogItemShape(d, id, timeKey) {
@@ -190,7 +260,7 @@ service cloud.firestore {
         uuid(id) && d.id == id && text(d.owner_id, 1, 128) &&
         text(d.business_name, 2, 120) &&
         d.category in ['housing','food','student-services','other'] &&
-        d.city in ['navi-mumbai','mumbai','pune','bengaluru'] &&
+        d.city in ['navi-mumbai','mumbai','pune','bengaluru','delhi'] &&
         text(d.locality, 2, 120) && text(d.address, 5, 300) &&
         d.price_inr is number && d.price_inr >= 0 && d.price_inr <= 10000000 &&
         d.price_unit in ['per_month','per_meal','per_day','per_service'] &&
@@ -231,6 +301,52 @@ service cloud.firestore {
     function stillPrivateAfter(id) {
       let listing = getAfter(listingPath(id)).data;
       return listing.status != 'approved' && (admin() || own(listing.owner_id));
+    }
+
+    match /admins/{uid} {
+      allow get: if own(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    match /ownerApplications/{uid} {
+      allow get: if own(uid) || admin();
+      allow list: if admin();
+      allow create: if own(uid) && ownerApplicationShape(request.resource.data, uid) &&
+        request.resource.data.email == request.auth.token.get('email', '') &&
+        request.resource.data.status in ['draft', 'submitted'] &&
+        (!('reviewNote' in request.resource.data) || request.resource.data.reviewNote == '') &&
+        (!('internalNotes' in request.resource.data) || request.resource.data.internalNotes == '') &&
+        (!('reviewedBy' in request.resource.data) || request.resource.data.reviewedBy == '') &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if ownerApplicationShape(request.resource.data, uid) &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        (
+          (own(uid) &&
+            request.resource.data.email == request.auth.token.get('email', '') &&
+            resource.data.status in ['draft', 'more_info_required', 'rejected'] &&
+            request.resource.data.status in ['draft', 'submitted'] &&
+            request.resource.data.get('reviewNote', '') == resource.data.get('reviewNote', '') &&
+            request.resource.data.get('internalNotes', '') == resource.data.get('internalNotes', '') &&
+            request.resource.data.get('reviewedBy', '') == resource.data.get('reviewedBy', '')) ||
+          (admin() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'reviewNote', 'internalNotes', 'reviewedBy',
+              'reviewedAt', 'statusHistory', 'updatedAt'
+            ]) &&
+            request.resource.data.status in ['under_review', 'more_info_required', 'approved', 'rejected', 'suspended'])
+        );
+      allow delete: if false;
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow read: if admin();
+      allow create: if admin() && isValidId(logId) &&
+        auditLogShape(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
     match /users/{uid} {

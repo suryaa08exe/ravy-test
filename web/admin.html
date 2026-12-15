@@ -17,36 +17,81 @@
 <header class="sitehead">
  <div class="wrap headinner admin-head">
   <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
-  <nav aria-label="Account"><a href="/owner-dashboard">Owner dashboard</a><button type="button" id="admin-sign-out" class="outline" hidden>Sign out</button></nav>
+  <nav aria-label="Account">
+   <a href="/">Marketplace</a>
+   <a href="/student">Student portal</a>
+   <a href="/owner-dashboard">Owner portal</a>
+   <button type="button" id="admin-sign-out" class="outline" hidden>Sign out</button>
+  </nav>
  </div>
 </header>
 <main class="wrap admin-main" id="admin-main">
  <header class="admin-intro">
   <p class="eyebrow">RAVY OPERATIONS</p>
   <h1>Admin dashboard</h1>
-  <p>Review businesses before they appear on RAVY.</p>
+  <p>Review business owner applications, approve listings, oversee students and coordinate enquiries.</p>
  </header>
  <p id="admin-message" class="admin-message" role="status" tabindex="-1">Checking access…</p>
+
  <form id="admin-login" class="admin-panel admin-login" method="post" hidden>
   <h2>Team sign-in</h2>
-  <p>This dashboard is only for approved RAVY team accounts.</p>
-  <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
-  <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
-  <button class="primary" type="submit">Sign in</button>
+  <p>Sign in with your RAVY admin account via email/password or Google.</p>
+  <label>Email<input id="admin-login-email" name="email" type="email" autocomplete="username" maxlength="254" required></label>
+  <label>Password<input id="admin-login-password" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+  <div class="admin-actions">
+   <button class="primary" type="submit">Sign in</button>
+   <button class="outline" type="button" id="admin-google-login">Continue with Google</button>
+   <button class="plain" type="button" id="admin-reset-password">Forgot password?</button>
+  </div>
  </form>
+
+ <section id="admin-access-guide" class="admin-panel admin-setup-card" hidden aria-labelledby="admin-guide-title">
+  <h2 id="admin-guide-title">Grant Admin Access to Your Account</h2>
+  <p class="admin-muted">You are signed in as <strong id="admin-denied-email"></strong>, which does not have admin permission yet.</p>
+  <div>
+   <p class="admin-muted">Your Firebase User ID (UID):</p>
+   <div class="admin-actions">
+    <span id="admin-denied-uid" class="admin-uid-box"></span>
+    <button type="button" class="outline" id="admin-copy-uid">Copy UID</button>
+   </div>
+  </div>
+  <ol class="admin-setup-steps">
+   <li>Open <strong>Firebase Console → ravytest → Firestore Database</strong>.</li>
+   <li>Create/open collection <code>admins</code>, click <strong>Add document</strong>, set <strong>Document ID</strong> to your UID above, and add boolean field <code>active</code> = <code>true</code>.</li>
+   <li>Make sure your updated <code>firestore.rules</code> are deployed, then click <strong>Check admin access again</strong> below.</li>
+  </ol>
+  <p class="admin-muted">Or via CLI with Admin SDK: <code id="admin-cli-cmd">node scripts/firebase-admin-role.mjs ravytest your-email grant</code></p>
+  <div class="admin-actions">
+   <button type="button" class="primary" id="admin-recheck-access">Check admin access again</button>
+  </div>
+ </section>
+
  <section id="admin-console" hidden aria-label="Admin workspace">
+  <div class="admin-kpis" aria-label="Marketplace overview">
+   <article class="admin-kpi"><p class="eyebrow">PENDING OWNERS</p><p class="admin-kpi-val" id="kpi-pending-apps">0</p></article>
+   <article class="admin-kpi"><p class="eyebrow">APPROVED OWNERS</p><p class="admin-kpi-val" id="kpi-approved-owners">0</p></article>
+   <article class="admin-kpi"><p class="eyebrow">PENDING LISTINGS</p><p class="admin-kpi-val" id="kpi-pending-listings">0</p></article>
+   <article class="admin-kpi"><p class="eyebrow">LIVE LISTINGS</p><p class="admin-kpi-val" id="kpi-live-listings">0</p></article>
+   <article class="admin-kpi"><p class="eyebrow">STUDENTS</p><p class="admin-kpi-val" id="kpi-students">0</p></article>
+   <article class="admin-kpi"><p class="eyebrow">OPEN ENQUIRIES</p><p class="admin-kpi-val" id="kpi-enquiries">0</p></article>
+  </div>
+
   <nav class="admin-tabs" aria-label="Manage RAVY">
-   <button type="button" class="outline" data-view="listings" aria-pressed="true">Listings</button>
+   <button type="button" class="outline" data-view="applications" aria-pressed="true">Owner applications</button>
+   <button type="button" class="outline" data-view="listings" aria-pressed="false">Listings</button>
    <button type="button" class="outline" data-view="owners" aria-pressed="false">Owners</button>
+   <button type="button" class="outline" data-view="students" aria-pressed="false">Students</button>
    <button type="button" class="outline" data-view="enquiries" aria-pressed="false">Enquiries</button>
+   <button type="button" class="outline" data-view="auditLogs" aria-pressed="false">Audit log</button>
   </nav>
+
   <section class="admin-panel admin-work" aria-labelledby="admin-view-title">
    <div class="admin-viewhead">
-    <div><p class="eyebrow" id="admin-view-kicker">VERIFICATION</p><h2 id="admin-view-title">Listing review queue</h2></div>
+    <div><p class="eyebrow" id="admin-view-kicker">VERIFICATION</p><h2 id="admin-view-title">Owner applications</h2></div>
     <button type="button" id="admin-refresh" class="outline">Refresh</button>
    </div>
    <form id="admin-filters" method="post">
-    <label id="admin-search-label"><span id="admin-search-caption">Business name</span><input type="search" id="admin-search" maxlength="100" autocomplete="off"></label>
+    <label id="admin-search-label"><span id="admin-search-caption">Business or owner name</span><input type="search" id="admin-search" maxlength="100" autocomplete="off"></label>
     <label id="admin-status-label">Status<select id="admin-status"></select></label>
     <button id="admin-filter-submit" type="submit" class="outline">Search</button>
    </form>
@@ -59,22 +104,23 @@
   </section>
  </section>
 </main>
+
 <dialog id="admin-detail" aria-labelledby="admin-detail-title" class="admin-detail">
  <header class="admin-viewhead">
-  <div><p class="eyebrow">LISTING REVIEW</p><h2 id="admin-detail-title"></h2></div>
+  <div><p class="eyebrow" id="admin-detail-eyebrow">REVIEW</p><h2 id="admin-detail-title"></h2></div>
   <form method="dialog"><button class="outline" type="submit">Close</button></form>
  </header>
  <div id="admin-detail-body"></div>
  <p id="admin-detail-message" class="admin-message" role="status"></p>
  <form id="admin-review-form" class="admin-review-form" method="post" hidden>
-  <h3>Verification decision</h3>
-  <label>Decision<select id="admin-review-status" required><option value="">Choose a decision</option><option value="approved">Approve and publish</option><option value="changes_requested">Request changes</option><option value="rejected">Reject listing</option></select></label>
-  <label>Note for the owner<textarea id="admin-review-note" rows="3" maxlength="1000"></textarea></label>
-  <p class="admin-muted">A note is required when requesting changes or rejecting. The owner can see this note. Do not include private contact or payment details.</p>
-  <label id="admin-review-check-label" class="admin-confirm" hidden><input type="checkbox" id="admin-review-check">I checked the business details and confirmed this listing can be made public. Private review photos will not appear publicly.</label>
+  <h3>Moderation decision</h3>
+  <label>Decision<select id="admin-review-status" required></select></label>
+  <label>Message to owner (visible to applicant)<textarea id="admin-review-note" rows="3" maxlength="1500"></textarea></label>
+  <label id="admin-internal-note-label">Internal admin notes (private to RAVY team)<textarea id="admin-internal-note" rows="2" maxlength="2000"></textarea></label>
+  <p class="admin-muted">A note is required when requesting changes/more info or rejecting.</p>
+  <label id="admin-review-check-label" class="admin-confirm" hidden><input type="checkbox" id="admin-review-check">I verified the submitted details and confirm this approval.</label>
   <button class="primary" id="admin-review-submit" type="submit">Save decision</button>
  </form>
 </dialog>
-
 </body>
 </html>

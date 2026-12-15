@@ -12,12 +12,12 @@ assert.equal((await get('/api/ravy-owner/config',{...env,FIREBASE_PUBLIC_AUTH_DO
 const config=await (await get('/api/ravy?route=config',env)).json();
 assert.equal(config.firebaseConfig.projectId,'ravy-check');assert.equal(config.storageEnabled,false);
 assert.doesNotMatch(JSON.stringify(config),/not-for-browser/);
-assert.match(await(await get('/',env)).text(),/docs\.google\.com\/forms/);
+assert.doesNotMatch(await(await get('/',env)).text(),/docs\.google\.com\/forms/);
 const home=await(await get('/?city=pune',active)).text();
 assert.match(home,/Pune <span>·<\/span> Bengaluru/);
 assert.match(home,/href="\/list-your-business"/);assert.doesNotMatch(home,/docs\.google\.com\/forms/);
 for(const path of [
- '/list-your-business','/owner-dashboard','/ravy-admin',
+ '/list-your-business','/owner-dashboard','/owner','/ravy-admin','/admin',
  '/student','/student/profile','/student/saved','/student/bookings',
  '/student/enquiries','/student/recently-viewed','/student/events',
  '/student/notifications','/student/settings'

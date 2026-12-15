@@ -43,7 +43,9 @@ const pages={
  '/student/settings':'/student.html',
  '/list-your-business':'/owners.html',
  '/owner-dashboard':'/owners.html',
- '/ravy-admin':'/admin.html'
+ '/owner':'/owners.html',
+ '/ravy-admin':'/admin.html',
+ '/admin':'/admin.html'
 };
 export default {async fetch(r){
  const path=new URL(r.url).pathname;

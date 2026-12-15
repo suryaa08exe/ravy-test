@@ -12,33 +12,42 @@
  <script type="module" src="/owners.js"></script>
 </head>
 <body class="ravy-portal">
-<a class="skip" href="#portal-main">Skip to owner tools</a>
+<a class="skip" href="#portal-main">Skip to owner portal</a>
 <header class="sitehead"><div class="wrap headinner portal-head">
  <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
- <div class="head-actions"><a class="head-owner" href="/#explore">Student marketplace</a><button type="button" class="outline" id="portal-sign-out" hidden>Sign out</button></div>
+ <nav aria-label="Owner portal navigation">
+  <a href="/#explore">Marketplace</a>
+  <a href="/student">Student portal</a>
+  <a href="/ravy-admin">Admin review</a>
+ </nav>
+ <div class="head-actions">
+  <button type="button" class="outline" id="portal-sign-out" hidden>Sign out</button>
+ </div>
 </div></header>
+
 <main class="wrap portal-main" id="portal-main">
  <header class="portal-intro">
   <p class="eyebrow">RAVY FOR BUSINESSES</p>
   <h1 id="portal-title">List your business on RAVY.</h1>
-  <p id="portal-intro">Reach students looking for a place to stay, daily meals or local services. Create your account and manage your workspace.</p>
+  <p id="portal-intro">Create your business owner account and submit your 5-step verification application. RAVY admins review every property or service before it goes live to students.</p>
  </header>
- <p id="portal-status" class="portal-notice" role="status" aria-live="polite">Loading owner tools…</p>
+ <p id="portal-status" class="portal-notice" role="status" aria-live="polite">Loading owner portal…</p>
+
  <section id="portal-auth" class="portal-panel portal-narrow" aria-labelledby="auth-heading" hidden>
   <h2 id="auth-heading">Create your owner account</h2>
   <form id="owner-auth-form" method="post" class="portal-form">
-   <label>Email address<input type="email" id="owner-email" name="email" maxlength="254" autocomplete="email" required></label>
+   <label>Business email address<input type="email" id="owner-email" name="email" maxlength="254" autocomplete="email" required></label>
    <label id="owner-password-label">Password<input type="password" id="owner-password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="owner-password-help"></label>
    <p id="owner-password-help" class="portal-help">Use at least 8 characters.</p>
-   <button class="primary" id="owner-auth-submit" type="submit">Create account</button>
+   <button class="primary" id="owner-auth-submit" type="submit">Create owner account</button>
   </form>
   <div class="portal-actions portal-auth-links">
    <button class="outline" type="button" id="owner-google-auth">Continue with Google</button>
-   <button class="plain" type="button" id="owner-switch-mode">Already have an account? Sign in</button>
+   <button class="plain" type="button" id="owner-switch-mode">Already have an owner account? Sign in</button>
    <button class="plain" type="button" id="owner-forgot" hidden>Forgot password?</button>
-   <button class="plain" type="button" id="owner-resend" hidden>Resend verification</button>
   </div>
  </section>
+
  <section id="portal-verify" class="portal-panel portal-narrow" aria-labelledby="verify-heading" hidden>
   <h2 id="verify-heading">Verify your email</h2>
   <p id="verify-message"></p>
@@ -46,97 +55,111 @@
    <button class="primary" type="button" id="verify-login-btn">Login</button>
   </div>
  </section>
- <section id="portal-dashboard" aria-labelledby="dashboard-heading" hidden>
-  <header class="portal-section-head">
-   <div><p class="eyebrow">WORKSPACE DASHBOARD</p><h2 id="dashboard-heading" tabindex="-1">Your workspace</h2></div>
-   <div class="portal-actions"><span id="workspace-plan-pill" class="portal-pill">Free plan</span></div>
-  </header>
-  <div class="portal-stack">
-   <div class="portal-stats" aria-label="Workspace summary">
-    <article class="portal-stat-card"><p class="eyebrow">FOLDERS</p><p class="portal-stat-value" id="stat-folders">0</p></article>
-    <article class="portal-stat-card"><p class="eyebrow">FILES</p><p class="portal-stat-value" id="stat-files">0</p></article>
-    <article class="portal-stat-card"><p class="eyebrow">NOTES</p><p class="portal-stat-value" id="stat-notes">0</p></article>
-    <article class="portal-stat-card"><p class="eyebrow">TEAM MEMBERS</p><p class="portal-stat-value" id="stat-members">0</p></article>
+
+ <section id="portal-dashboard" class="portal-stack" aria-labelledby="dashboard-heading" hidden>
+  <header class="portal-panel">
+   <div class="portal-section-head">
+    <div>
+     <p class="eyebrow">OWNER APPLICATION STATUS</p>
+     <h2 id="dashboard-heading" tabindex="-1">Business registration</h2>
+     <p class="portal-help" id="owner-status-summary">Complete all 5 steps and submit for RAVY admin review.</p>
+    </div>
+    <span id="owner-app-status-pill" class="portal-pill">Draft</span>
    </div>
-   <section class="portal-panel" aria-labelledby="files-heading">
-    <div class="portal-section-head">
-     <div><p class="eyebrow">FILE METADATA</p><h3 id="files-heading">My Files</h3><p class="portal-help" id="files-count-label">0 folders · 0 files</p></div>
-     <div class="portal-actions">
-      <button type="button" class="outline" id="btn-new-folder">New Folder</button>
-      <button type="button" class="primary" id="btn-add-file">Add File</button>
-     </div>
+   <p id="owner-review-feedback" class="portal-notice" hidden></p>
+  </header>
+
+  <section class="portal-panel" aria-labelledby="wizard-heading">
+   <div class="portal-section-head">
+    <div>
+     <p class="eyebrow">5-STEP VERIFICATION FORM</p>
+     <h3 id="wizard-heading">Business profile &amp; verification</h3>
     </div>
-    <div id="workspace-files" class="portal-list"></div>
-   </section>
-   <section class="portal-panel" aria-labelledby="notes-heading">
-    <div class="portal-section-head">
-     <div><p class="eyebrow">WORKSPACE NOTES</p><h3 id="notes-heading">My Notes</h3><p class="portal-help" id="notes-count-label">0 notes</p></div>
-     <div class="portal-actions">
-      <button type="button" class="primary" id="btn-new-note">New Note</button>
-     </div>
+    <p class="portal-help" id="wizard-step-label">Step 1 of 5</p>
+   </div>
+
+   <div class="student-tabs" role="tablist" aria-label="Application steps">
+    <button type="button" class="student-tab" data-step="1" aria-pressed="true">1. Owner info</button>
+    <button type="button" class="student-tab" data-step="2" aria-pressed="false">2. Business</button>
+    <button type="button" class="student-tab" data-step="3" aria-pressed="false">3. Location</button>
+    <button type="button" class="student-tab" data-step="4" aria-pressed="false">4. Documents</button>
+    <button type="button" class="student-tab" data-step="5" aria-pressed="false">5. Review &amp; Submit</button>
+   </div>
+
+   <form id="owner-application-form" method="post" class="portal-form" novalidate>
+    <div id="step-1" class="portal-fields" data-step-panel="1">
+     <label>Owner full name<input type="text" id="app-owner-name" name="ownerName" maxlength="100" required placeholder="e.g., Rajesh Kulkarni"></label>
+     <label>Role / Designation<input type="text" id="app-designation" name="designation" maxlength="80" placeholder="e.g., Property Owner, Manager"></label>
+     <label>Primary phone (private to RAVY)<input type="tel" id="app-phone" name="phone" maxlength="20" required placeholder="+91 98XXXXXX10"></label>
+     <label>Alternate phone (optional)<input type="tel" id="app-alt-phone" name="alternatePhone" maxlength="20" placeholder="+91 98XXXXXX11"></label>
+     <label>City<select id="app-city" name="city" required>
+      <option value="navi-mumbai">Navi Mumbai</option>
+      <option value="mumbai">Mumbai</option>
+      <option value="pune">Pune</option>
+      <option value="bengaluru">Bengaluru</option>
+      <option value="delhi">Delhi</option>
+     </select></label>
+     <label>Verified account email<input type="email" id="app-email" name="email" readonly></label>
     </div>
-    <div id="workspace-notes" class="portal-notes-grid"></div>
-   </section>
-   <section class="portal-panel" aria-labelledby="members-heading">
-    <div class="portal-section-head">
-     <div><p class="eyebrow">COLLABORATORS</p><h3 id="members-heading">Team Members</h3><p class="portal-help" id="members-count-label">0 members</p></div>
-     <div class="portal-actions">
-      <button type="button" class="primary" id="btn-add-member">Add Member</button>
-     </div>
+
+    <div id="step-2" class="portal-fields" data-step-panel="2" hidden>
+     <label class="portal-span">Business / Property name<input type="text" id="app-business-name" name="businessName" maxlength="140" required placeholder="e.g., Sunshine Residency PG"></label>
+     <label>Category<select id="app-category" name="category" required>
+      <option value="housing">PG / Hostel / Student Housing</option>
+      <option value="food">Mess / Tiffin Service</option>
+      <option value="student-services">Local Student Service</option>
+      <option value="other">Other Student Business</option>
+     </select></label>
+     <label>Operating since (year)<input type="text" id="app-since" name="operatingSince" maxlength="40" placeholder="e.g., 2019"></label>
+     <label class="portal-span">Business summary &amp; highlights<textarea id="app-summary" name="summary" rows="4" maxlength="2000" placeholder="Describe room types, meal plans, rules, inclusions, and student-friendly amenities…"></textarea></label>
     </div>
-    <div id="workspace-members" class="portal-list"></div>
-   </section>
-  </div>
+
+    <div id="step-3" class="portal-fields" data-step-panel="3" hidden>
+     <label>Locality / Neighbourhood<input type="text" id="app-locality" name="locality" maxlength="120" required placeholder="e.g., Viman Nagar, Kharghar Sector 33"></label>
+     <label>Monthly price range (₹)<input type="text" id="app-price-range" name="priceRange" maxlength="80" placeholder="e.g., ₹8,000 – ₹16,000 / month"></label>
+     <label class="portal-span">Full street address<input type="text" id="app-address" name="address" maxlength="320" required placeholder="Building, plot no., street, landmark, PIN code"></label>
+     <label>Nearby colleges<input type="text" id="app-colleges" name="nearbyColleges" maxlength="240" placeholder="e.g., NMIMS, Symbiosis, IIT Bombay"></label>
+     <label>Google Maps link (optional)<input type="url" id="app-map-url" name="mapUrl" maxlength="400" placeholder="https://maps.google.com/..."></label>
+    </div>
+
+    <div id="step-4" class="portal-stack" data-step-panel="4" hidden>
+     <p class="portal-help">Upload business registration, ownership proof, or government ID (JPG, PNG, WebP, or PDF, max 5 MB each). Files are private to you and RAVY admins.</p>
+     <div class="portal-actions">
+      <input type="file" id="app-doc-input" accept="image/jpeg,image/png,image/webp,application/pdf">
+      <button type="button" class="outline" id="app-doc-upload">Upload document</button>
+     </div>
+     <p id="app-doc-status" class="portal-help" role="status"></p>
+     <div id="app-doc-list" class="portal-list"></div>
+    </div>
+
+    <div id="step-5" class="portal-stack" data-step-panel="5" hidden>
+     <div id="app-review-preview" class="portal-list-card"></div>
+     <label class="portal-check">
+      <input type="checkbox" id="app-accept-terms" required>
+      <span>I confirm these details are accurate and understand that RAVY coordinates student enquiries and bookings centrally without publishing my private phone number directly to students.</span>
+     </label>
+    </div>
+
+    <div class="portal-actions">
+     <button type="button" class="outline" id="step-prev" hidden>Previous</button>
+     <button type="button" class="outline" id="step-next">Next step</button>
+     <button type="button" class="outline" id="app-save-draft">Save draft</button>
+     <button type="submit" class="primary" id="app-submit-btn" hidden>Submit for admin review</button>
+    </div>
+   </form>
+  </section>
+
+  <section class="portal-panel" aria-labelledby="owner-next-heading">
+   <div class="portal-section-head">
+    <div>
+     <p class="eyebrow">LISTINGS &amp; BOOKINGS</p>
+     <h3 id="owner-next-heading">Property listings</h3>
+     <p class="portal-help" id="owner-listings-gate">Once your business owner application is approved in <strong>/ravy-admin</strong>, your approved account can publish and manage property listings.</p>
+    </div>
+   </div>
+  </section>
  </section>
 </main>
-<dialog id="modal-new-folder" class="portal-modal" aria-labelledby="modal-folder-title">
- <div class="portal-section-head"><h2 id="modal-folder-title">New Folder</h2></div>
- <p id="folder-modal-error" class="portal-notice" data-kind="error" role="alert" hidden></p>
- <form id="form-new-folder" method="post" class="portal-form" novalidate>
-  <label>Folder name<input type="text" id="folder-name" name="name" maxlength="80" placeholder="e.g., Agreements" required></label>
-  <div class="portal-actions">
-   <button type="button" class="outline" id="folder-modal-cancel">Cancel</button>
-   <button type="submit" class="primary" id="folder-modal-submit">Create</button>
-  </div>
- </form>
-</dialog>
-<dialog id="modal-add-file" class="portal-modal" aria-labelledby="modal-file-title">
- <div class="portal-section-head"><h2 id="modal-file-title">Add File</h2></div>
- <p id="file-modal-error" class="portal-notice" data-kind="error" role="alert" hidden></p>
- <form id="form-add-file" method="post" class="portal-form" novalidate>
-  <label>File name<input type="text" id="file-name" name="name" maxlength="120" placeholder="e.g., Floor-Plan.pdf" required></label>
-  <label>Folder (optional)<select id="file-folder" name="folderId"><option value="">No folder (Root)</option></select></label>
-  <label>Size<input type="text" id="file-size" name="size" maxlength="40" placeholder="e.g., 2.4 MB" required></label>
-  <div class="portal-actions">
-   <button type="button" class="outline" id="file-modal-cancel">Cancel</button>
-   <button type="submit" class="primary" id="file-modal-submit">Create</button>
-  </div>
- </form>
-</dialog>
-<dialog id="modal-new-note" class="portal-modal" aria-labelledby="modal-note-title">
- <div class="portal-section-head"><h2 id="modal-note-title">New Note</h2></div>
- <p id="note-modal-error" class="portal-notice" data-kind="error" role="alert" hidden></p>
- <form id="form-new-note" method="post" class="portal-form" novalidate>
-  <label>Title<input type="text" id="note-title" name="title" maxlength="120" placeholder="e.g., Move-in checklist" required></label>
-  <label>Content (optional)<textarea id="note-content" name="content" rows="4" maxlength="2000" placeholder="Write your note here…"></textarea></label>
-  <div class="portal-actions">
-   <button type="button" class="outline" id="note-modal-cancel">Cancel</button>
-   <button type="submit" class="primary" id="note-modal-submit">Create</button>
-  </div>
- </form>
-</dialog>
-<dialog id="modal-add-member" class="portal-modal" aria-labelledby="modal-member-title">
- <div class="portal-section-head"><h2 id="modal-member-title">Add Member</h2></div>
- <p id="member-modal-error" class="portal-notice" data-kind="error" role="alert" hidden></p>
- <form id="form-add-member" method="post" class="portal-form" novalidate>
-  <label>Member name<input type="text" id="member-name" name="name" maxlength="100" placeholder="e.g., Aarav Patel" required></label>
-  <label>Role (optional)<input type="text" id="member-role" name="role" maxlength="80" placeholder="e.g., Operations Manager"></label>
-  <div class="portal-actions">
-   <button type="button" class="outline" id="member-modal-cancel">Cancel</button>
-   <button type="submit" class="primary" id="member-modal-submit">Create</button>
-  </div>
- </form>
-</dialog>
-<footer class="wrap sitefoot portal-foot"><p>RAVY · Workspace dashboard</p><a href="/">Back to marketplace</a></footer>
+<footer class="wrap sitefoot portal-foot"><p>RAVY · Owner Portal</p><a href="/">Back to marketplace</a></footer>
 </body>
 </html>

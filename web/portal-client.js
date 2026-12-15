@@ -14,6 +14,7 @@ const DEFAULT_FIREBASE_CONFIG = {
 };
 
 const VALID_CITIES = new Set(['navi-mumbai', 'mumbai', 'pune', 'bengaluru', 'delhi']);
+const VALID_CATEGORIES = new Set(['housing', 'food', 'student-services', 'other']);
 const PENDING_PROFILE_KEY = 'ravy.pendingStudentProfile.v1';
 
 const OperationType = Object.freeze({
@@ -42,15 +43,16 @@ function docRow(snapshot) {
     id: snapshot.id,
     createdAt: iso(data.createdAt),
     updatedAt: iso(data.updatedAt),
+    created_at: iso(data.created_at),
+    updated_at: iso(data.updated_at),
+    reviewedAt: iso(data.reviewedAt),
     savedAt: iso(data.savedAt),
     viewedAt: iso(data.viewedAt),
   };
 }
 
-const sortByTimeDesc = (field) => (a, b) =>
-  String(b[field] ?? '').localeCompare(String(a[field] ?? '')) || a.id.localeCompare(b.id);
-
-const sortCreatedDesc = sortByTimeDesc('createdAt');
+const sortByTimeDesc = (field, fallback = 'createdAt') => (a, b) =>
+  String(b[field] ?? b[fallback] ?? '').localeCompare(String(a[field] ?? a[fallback] ?? '')) || a.id.localeCompare(b.id);
 
 function sanitizeStr(value, max = 160) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -59,6 +61,11 @@ function sanitizeStr(value, max = 160) {
 function normalizeCity(value) {
   const c = sanitizeStr(value, 40);
   return VALID_CITIES.has(c) ? c : 'navi-mumbai';
+}
+
+function normalizeCategory(value) {
+  const c = sanitizeStr(value, 40);
+  return VALID_CATEGORIES.has(c) ? c : 'housing';
 }
 
 function normalizePreferences(pref) {
@@ -127,7 +134,7 @@ async function portalConfig() {
             };
         return {
           firebaseConfig,
-          storageEnabled: Boolean(payload?.storageEnabled || firebaseConfig.storageBucket),
+          storageEnabled: Boolean(payload?.storageEnabled),
         };
       })
       .catch(() => ({ firebaseConfig: DEFAULT_FIREBASE_CONFIG, storageEnabled: true }));
@@ -176,7 +183,13 @@ function initAnalytics(app) {
 }
 
 export function client({ publicOnly = false, role = 'owner' } = {}) {
-  const mode = publicOnly ? 'public' : role === 'student' ? 'student' : 'owner';
+  const mode = publicOnly
+    ? 'public'
+    : role === 'student'
+      ? 'student'
+      : role === 'admin'
+        ? 'admin'
+        : 'owner';
   if (!clients.has(mode)) {
     clients.set(mode, createClient(mode).catch(e => {
       clients.delete(mode);
@@ -208,6 +221,7 @@ async function createClient(mode) {
     popupRedirectResolver: a.browserPopupRedirectResolver,
   });
 
+  const firestore = f.getFirestore(app);
   const badAuth = (code, extra = {}) => Object.assign(new Error(code), { code, ...extra });
 
   const requiredUser = () => {
@@ -220,11 +234,19 @@ async function createClient(mode) {
     return auth.currentUser?.emailVerified ? format(auth.currentUser) : null;
   };
 
-  const isAdmin = async () => {
+  const isAdmin = async (forceRefresh = false) => {
     const u = await getUser();
     if (!u) return false;
-    const { claims } = await a.getIdTokenResult(auth.currentUser);
-    return claims.ravyAdmin === true && claims.email_verified === true;
+    try {
+      const { claims } = await a.getIdTokenResult(auth.currentUser, forceRefresh);
+      if (claims?.ravyAdmin === true && claims?.email_verified === true) return true;
+    } catch {}
+    try {
+      const snap = await f.getDoc(f.doc(firestore, 'admins', u.id));
+      return snap.exists() && snap.data()?.active === true;
+    } catch {
+      return false;
+    }
   };
 
   const signup = async (email, password, profileData = null) => {
@@ -291,8 +313,6 @@ async function createClient(mode) {
     });
   };
 
-  const firestore = f.getFirestore(app);
-
   const handleFirestoreError = (error, operationType, path) => {
     const current = auth.currentUser;
     const errInfo = {
@@ -321,7 +341,7 @@ async function createClient(mode) {
   const userCollection = (uid, sub) => f.collection(firestore, 'users', uid, sub);
   const userDoc = (uid, sub, id) => f.doc(firestore, 'users', uid, sub, id);
 
-  // --- Owner / Workspace methods (preserved) ---
+  // --- Workspace methods (preserved for backward compatibility / smoke tests) ---
   const ensureUserDoc = async () => {
     const u = requiredUser();
     const path = `users/${u.uid}`;
@@ -345,9 +365,6 @@ async function createClient(mode) {
         createdAt: new Date().toISOString(),
       };
     } catch (error) {
-      if (error instanceof Error && error.message.includes('the client is offline')) {
-        console.error('Please check your Firebase configuration.');
-      }
       return handleFirestoreError(error, OperationType.WRITE, path);
     }
   };
@@ -379,10 +396,7 @@ async function createClient(mode) {
     const path = `users/${u.uid}/folders/${id}`;
     try {
       const ref = userDoc(u.uid, 'folders', id);
-      await f.setDoc(ref, {
-        name: folderName,
-        createdAt: f.serverTimestamp(),
-      });
+      await f.setDoc(ref, { name: folderName, createdAt: f.serverTimestamp() });
       const snap = await f.getDoc(ref);
       return docRow(snap) || { id, name: folderName, createdAt: new Date().toISOString() };
     } catch (error) {
@@ -396,11 +410,7 @@ async function createClient(mode) {
     const path = `users/${u.uid}/files/${id}`;
     try {
       const ref = userDoc(u.uid, 'files', id);
-      const payload = {
-        name: fileName,
-        size,
-        createdAt: f.serverTimestamp(),
-      };
+      const payload = { name: fileName, size, createdAt: f.serverTimestamp() };
       if (folderId) payload.folderId = folderId;
       await f.setDoc(ref, payload);
       const snap = await f.getDoc(ref);
@@ -416,10 +426,7 @@ async function createClient(mode) {
     const path = `users/${u.uid}/notes/${id}`;
     try {
       const ref = userDoc(u.uid, 'notes', id);
-      const payload = {
-        title,
-        createdAt: f.serverTimestamp(),
-      };
+      const payload = { title, createdAt: f.serverTimestamp() };
       if (content) payload.content = content;
       await f.setDoc(ref, payload);
       const snap = await f.getDoc(ref);
@@ -435,10 +442,7 @@ async function createClient(mode) {
     const path = `users/${u.uid}/teamMembers/${id}`;
     try {
       const ref = userDoc(u.uid, 'teamMembers', id);
-      const payload = {
-        name: memberName,
-        createdAt: f.serverTimestamp(),
-      };
+      const payload = { name: memberName, createdAt: f.serverTimestamp() };
       if (memberRole) payload.role = memberRole;
       await f.setDoc(ref, payload);
       const snap = await f.getDoc(ref);
@@ -448,7 +452,7 @@ async function createClient(mode) {
     }
   };
 
-  // --- Student Profile, Saved Listings, Recently Viewed & Notifications ---
+  // --- Student methods ---
   const buildStudentPayload = (u, input = {}, existing = null) => {
     const fullName = sanitizeStr(input.fullName ?? existing?.fullName ?? u.displayName ?? (u.email ? u.email.split('@')[0] : 'Student'), 100) || 'Student';
     return {
@@ -479,22 +483,14 @@ async function createClient(mode) {
         const current = docRow(snap);
         if (pending && current.role === 'student') {
           const updatedPayload = buildStudentPayload(u, pending, current);
-          await f.updateDoc(ref, {
-            ...updatedPayload,
-            updatedAt: f.serverTimestamp(),
-          });
+          await f.updateDoc(ref, { ...updatedPayload, updatedAt: f.serverTimestamp() });
           const refreshed = await f.getDoc(ref);
           return docRow(refreshed) || { ...current, ...updatedPayload };
         }
         return current;
       }
       const initial = buildStudentPayload(u, mergedInput, null);
-      await f.setDoc(ref, {
-        ...initial,
-        createdAt: f.serverTimestamp(),
-        updatedAt: f.serverTimestamp(),
-      });
-      // Seed one helpful welcome notification in student's inbox
+      await f.setDoc(ref, { ...initial, createdAt: f.serverTimestamp(), updatedAt: f.serverTimestamp() });
       try {
         await f.setDoc(userDoc(u.uid, 'notifications', 'welcome'), {
           title: 'Welcome to RAVY Student Portal',
@@ -506,12 +502,7 @@ async function createClient(mode) {
         });
       } catch {}
       const created = await f.getDoc(ref);
-      return docRow(created) || {
-        id: u.uid,
-        ...initial,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
+      return docRow(created) || { id: u.uid, ...initial, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     } catch (error) {
       return handleFirestoreError(error, OperationType.WRITE, path);
     }
@@ -526,25 +517,9 @@ async function createClient(mode) {
       const existing = snap.exists() ? snap.data() : null;
       const payload = buildStudentPayload(u, patch, existing);
       if (snap.exists() && existing?.role === 'student') {
-        await f.updateDoc(ref, {
-          fullName: payload.fullName,
-          displayName: payload.displayName,
-          phone: payload.phone,
-          college: payload.college,
-          collegeId: payload.collegeId,
-          course: payload.course,
-          academicYear: payload.academicYear,
-          city: payload.city,
-          photoPath: payload.photoPath,
-          preferences: payload.preferences,
-          updatedAt: f.serverTimestamp(),
-        });
+        await f.updateDoc(ref, { ...payload, updatedAt: f.serverTimestamp() });
       } else {
-        await f.setDoc(ref, {
-          ...payload,
-          createdAt: f.serverTimestamp(),
-          updatedAt: f.serverTimestamp(),
-        });
+        await f.setDoc(ref, { ...payload, createdAt: f.serverTimestamp(), updatedAt: f.serverTimestamp() });
       }
       const updated = await f.getDoc(ref);
       return docRow(updated) || { id: u.uid, ...payload, updatedAt: new Date().toISOString() };
@@ -587,10 +562,7 @@ async function createClient(mode) {
     const path = `users/${u.uid}/savedListings/${serialized.itemId}`;
     try {
       const ref = userDoc(u.uid, 'savedListings', serialized.itemId);
-      await f.setDoc(ref, {
-        ...serialized,
-        savedAt: f.serverTimestamp(),
-      });
+      await f.setDoc(ref, { ...serialized, savedAt: f.serverTimestamp() });
       const snap = await f.getDoc(ref);
       return docRow(snap) || { id: serialized.itemId, ...serialized, savedAt: new Date().toISOString() };
     } catch (error) {
@@ -637,10 +609,7 @@ async function createClient(mode) {
     const path = `users/${u.uid}/recentlyViewed/${serialized.itemId}`;
     try {
       const ref = userDoc(u.uid, 'recentlyViewed', serialized.itemId);
-      await f.setDoc(ref, {
-        ...serialized,
-        viewedAt: f.serverTimestamp(),
-      });
+      await f.setDoc(ref, { ...serialized, viewedAt: f.serverTimestamp() });
       const snap = await f.getDoc(ref);
       return docRow(snap) || { id: serialized.itemId, ...serialized, viewedAt: new Date().toISOString() };
     } catch (error) {
@@ -672,15 +641,10 @@ async function createClient(mode) {
   const listStudentBookings = async () => {
     const u = requiredUser();
     try {
-      const q = f.query(
-        f.collection(firestore, 'bookingRequests'),
-        f.where('studentId', '==', u.uid),
-        f.limit(50)
-      );
+      const q = f.query(f.collection(firestore, 'bookingRequests'), f.where('studentId', '==', u.uid), f.limit(50));
       const snap = await f.getDocs(q);
-      return snap.docs.map(docRow).sort(sortCreatedDesc);
-    } catch (error) {
-      if (error?.code === 'permission-denied') return [];
+      return snap.docs.map(docRow).sort(sortByTimeDesc('createdAt'));
+    } catch {
       return [];
     }
   };
@@ -688,15 +652,10 @@ async function createClient(mode) {
   const listStudentEnquiries = async () => {
     const u = requiredUser();
     try {
-      const q = f.query(
-        f.collection(firestore, 'enquiries'),
-        f.where('studentId', '==', u.uid),
-        f.limit(50)
-      );
+      const q = f.query(f.collection(firestore, 'enquiries'), f.where('studentId', '==', u.uid), f.limit(50));
       const snap = await f.getDocs(q);
-      return snap.docs.map(docRow).sort(sortCreatedDesc);
-    } catch (error) {
-      if (error?.code === 'permission-denied') return [];
+      return snap.docs.map(docRow).sort(sortByTimeDesc('createdAt'));
+    } catch {
       return [];
     }
   };
@@ -707,9 +666,7 @@ async function createClient(mode) {
     const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
     const ext = extMap[file.type];
     if (!ext) throw new Error('Only JPG, PNG, or WebP images are supported.');
-    if (file.size <= 0 || file.size > 2 * 1024 * 1024) {
-      throw new Error('Profile photo must be under 2 MB.');
-    }
+    if (file.size <= 0 || file.size > 2 * 1024 * 1024) throw new Error('Profile photo must be under 2 MB.');
     const storageAPI = await loadStorageSdk();
     const storage = storageAPI.getStorage(app);
     const filename = `avatar-${Date.now()}.${ext}`;
@@ -717,8 +674,7 @@ async function createClient(mode) {
     const objectRef = storageAPI.ref(storage, `ravy-student-avatars/${photoPath}`);
     await storageAPI.uploadBytes(objectRef, file, { contentType: file.type });
     await saveStudentProfile({ photoPath });
-    const objectUrl = URL.createObjectURL(file);
-    return { photoPath, objectUrl };
+    return { photoPath, objectUrl: URL.createObjectURL(file) };
   };
 
   const getStudentAvatarUrl = async (photoPath) => {
@@ -726,8 +682,351 @@ async function createClient(mode) {
     if (!photoPath || !photoPath.startsWith(u.uid + '/')) return '';
     const storageAPI = await loadStorageSdk();
     const storage = storageAPI.getStorage(app);
-    const objectRef = storageAPI.ref(storage, `ravy-student-avatars/${photoPath}`);
-    const blob = await storageAPI.getBlob(objectRef);
+    const blob = await storageAPI.getBlob(storageAPI.ref(storage, `ravy-student-avatars/${photoPath}`));
+    return URL.createObjectURL(blob);
+  };
+
+  // --- Phase 2: Business Owner Registration & Application ---
+  const cleanPhoneDigits = (raw) => {
+    const trimmed = sanitizeStr(raw, 20);
+    const digits = trimmed.replace(/[^+0-9]/g, '');
+    return /^[+]?[0-9]{7,16}$/.test(digits) ? digits : '';
+  };
+
+  const getOwnerApplication = async () => {
+    const u = requiredUser();
+    const path = `ownerApplications/${u.uid}`;
+    try {
+      const snap = await f.getDoc(f.doc(firestore, 'ownerApplications', u.uid));
+      return docRow(snap);
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.GET, path);
+    }
+  };
+
+  const saveOwnerApplication = async (input, submit = false) => {
+    const u = requiredUser();
+    const path = `ownerApplications/${u.uid}`;
+    try {
+      const ref = f.doc(firestore, 'ownerApplications', u.uid);
+      const snap = await f.getDoc(ref);
+      const existing = snap.exists() ? snap.data() : null;
+      const nextStatus = submit ? 'submitted' : 'draft';
+      const history = Array.isArray(existing?.statusHistory) ? [...existing.statusHistory] : [];
+      if (!existing || existing.status !== nextStatus) {
+        history.push({
+          status: nextStatus,
+          at: new Date().toISOString(),
+          by: u.email || u.uid,
+          note: submit ? 'Application submitted for admin review' : 'Saved draft',
+        });
+      }
+      const docPaths = Array.isArray(input.docPaths)
+        ? [...new Set(input.docPaths.filter(p => typeof p === 'string' && p.startsWith(u.uid + '/')))].slice(0, 5)
+        : (existing?.docPaths || []);
+
+      const payload = {
+        ownerId: u.uid,
+        ownerName: sanitizeStr(input.ownerName, 100) || (u.displayName || 'Owner'),
+        designation: sanitizeStr(input.designation, 80),
+        email: u.email || '',
+        phone: sanitizeStr(input.phone, 20),
+        alternatePhone: sanitizeStr(input.alternatePhone, 20),
+        businessName: sanitizeStr(input.businessName, 140),
+        category: normalizeCategory(input.category),
+        city: normalizeCity(input.city),
+        locality: sanitizeStr(input.locality, 120),
+        address: sanitizeStr(input.address, 320),
+        nearbyColleges: sanitizeStr(input.nearbyColleges, 240),
+        mapUrl: sanitizeStr(input.mapUrl, 400),
+        priceRange: sanitizeStr(input.priceRange, 80),
+        operatingSince: sanitizeStr(input.operatingSince, 40),
+        summary: sanitizeStr(input.summary, 2000),
+        docPaths,
+        acceptedTerms: Boolean(input.acceptedTerms),
+        status: nextStatus,
+        reviewNote: existing?.reviewNote || '',
+        internalNotes: existing?.internalNotes || '',
+        reviewedBy: existing?.reviewedBy || '',
+        statusHistory: history.slice(-40),
+        updatedAt: f.serverTimestamp(),
+      };
+
+      if (snap.exists()) {
+        await f.updateDoc(ref, payload);
+      } else {
+        await f.setDoc(ref, { ...payload, createdAt: f.serverTimestamp() });
+      }
+
+      // Sync legacy owner profile doc for listing ownership checks
+      const profilePhone = cleanPhoneDigits(input.phone);
+      if (profilePhone && payload.ownerName.length >= 2) {
+        try {
+          const pRef = f.doc(firestore, 'ravy_owner_profiles', u.uid);
+          const pSnap = await f.getDoc(pRef);
+          if (pSnap.exists()) {
+            await f.updateDoc(pRef, {
+              name: payload.ownerName,
+              phone: profilePhone,
+              email: u.email || '',
+              updated_at: f.serverTimestamp(),
+            });
+          } else {
+            await f.setDoc(pRef, {
+              id: u.uid,
+              name: payload.ownerName,
+              phone: profilePhone,
+              email: u.email || '',
+              created_at: f.serverTimestamp(),
+              updated_at: f.serverTimestamp(),
+            });
+          }
+        } catch {}
+      }
+
+      const saved = await f.getDoc(ref);
+      return docRow(saved) || { id: u.uid, ...payload, updatedAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  };
+
+  const uploadOwnerDocument = async (file) => {
+    const u = requiredUser();
+    if (!file) throw new Error('Select a document file first.');
+    const extMap = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'application/pdf': 'pdf',
+    };
+    const ext = extMap[file.type];
+    if (!ext) throw new Error('Only JPG, PNG, WebP, or PDF files are supported.');
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw new Error('Document must be under 5 MB.');
+    const storageAPI = await loadStorageSdk();
+    const storage = storageAPI.getStorage(app);
+    const filename = `doc-${Date.now()}.${ext}`;
+    const docPath = `${u.uid}/${filename}`;
+    const objectRef = storageAPI.ref(storage, `ravy-owner-docs/${docPath}`);
+    await storageAPI.uploadBytes(objectRef, file, { contentType: file.type });
+    return { docPath, name: file.name, type: file.type };
+  };
+
+  const getOwnerDocumentBlobUrl = async (docPath) => {
+    requiredUser();
+    if (!docPath || typeof docPath !== 'string' || docPath.includes('..')) return null;
+    const storageAPI = await loadStorageSdk();
+    const storage = storageAPI.getStorage(app);
+    const blob = await storageAPI.getBlob(storageAPI.ref(storage, `ravy-owner-docs/${docPath}`));
+    return { url: URL.createObjectURL(blob), contentType: blob.type || '' };
+  };
+
+  // --- Admin Operations ---
+  const safeGetDocs = async (collectionName, max = 200) => {
+    try {
+      const snap = await f.getDocs(f.query(f.collection(firestore, collectionName), f.limit(max)));
+      return snap.docs.map(docRow);
+    } catch {
+      return [];
+    }
+  };
+
+  const recordAuditLog = async ({ targetType, targetId, action, note = '' }) => {
+    const u = requiredUser();
+    const logId = crypto.randomUUID();
+    try {
+      await f.setDoc(f.doc(firestore, 'adminAuditLogs', logId), {
+        actorUid: u.uid,
+        actorEmail: u.email || '',
+        targetType: sanitizeStr(targetType, 60),
+        targetId: sanitizeStr(targetId, 128),
+        action: sanitizeStr(action, 80),
+        note: sanitizeStr(note, 1500),
+        createdAt: f.serverTimestamp(),
+      });
+    } catch {}
+  };
+
+  const adminOverviewStats = async () => {
+    requiredUser();
+    const [applications, listings, publicListings, users, enquiries, bookings] = await Promise.all([
+      safeGetDocs('ownerApplications', 250),
+      safeGetDocs('ravy_listings', 250),
+      safeGetDocs('ravy_public_listings', 250),
+      safeGetDocs('users', 250),
+      safeGetDocs('ravy_enquiries', 250),
+      safeGetDocs('bookingRequests', 250),
+    ]);
+    const students = users.filter(u => u.role === 'student');
+    return {
+      pendingApplications: applications.filter(a => ['submitted', 'under_review'].includes(a.status)).length,
+      approvedOwners: applications.filter(a => a.status === 'approved').length,
+      totalApplications: applications.length,
+      pendingListings: listings.filter(l => l.status === 'pending').length,
+      approvedListings: publicListings.length,
+      totalStudents: students.length,
+      openEnquiries: enquiries.filter(e => e.status === 'new').length + bookings.filter(b => b.status !== 'closed').length,
+    };
+  };
+
+  const adminList = async (kind, { status = '', ownerId = '', term = '', page = 0, size = 20 } = {}) => {
+    requiredUser();
+    const qTerm = sanitizeStr(term, 100).toLowerCase();
+    let rows = [];
+    if (kind === 'applications') {
+      rows = await safeGetDocs('ownerApplications', 200);
+      rows.sort(sortByTimeDesc('updatedAt'));
+      if (status) rows = rows.filter(r => r.status === status);
+      if (qTerm) {
+        rows = rows.filter(r => [r.businessName, r.ownerName, r.email, r.locality, r.city, r.phone].join(' ').toLowerCase().includes(qTerm));
+      }
+    } else if (kind === 'listings') {
+      rows = await safeGetDocs('ravy_listings', 200);
+      rows.sort(sortByTimeDesc('updated_at', 'created_at'));
+      if (status) rows = rows.filter(r => r.status === status);
+      if (ownerId) rows = rows.filter(r => r.owner_id === ownerId);
+      if (qTerm) {
+        rows = rows.filter(r => [r.business_name, r.locality, r.city, r.category].join(' ').toLowerCase().includes(qTerm));
+      }
+    } else if (kind === 'profiles') {
+      rows = await safeGetDocs('ravy_owner_profiles', 200);
+      rows.sort(sortByTimeDesc('created_at'));
+      if (qTerm) {
+        rows = rows.filter(r => [r.name, r.email, r.phone].join(' ').toLowerCase().includes(qTerm));
+      }
+    } else if (kind === 'students') {
+      rows = (await safeGetDocs('users', 250)).filter(r => r.role === 'student');
+      rows.sort(sortByTimeDesc('createdAt'));
+      if (qTerm) {
+        rows = rows.filter(r => [r.fullName, r.displayName, r.email, r.college, r.city, r.course].join(' ').toLowerCase().includes(qTerm));
+      }
+    } else if (kind === 'enquiries') {
+      const [legacyEnq, bookingReqs] = await Promise.all([
+        safeGetDocs('ravy_enquiries', 200),
+        safeGetDocs('bookingRequests', 200),
+      ]);
+      rows = [
+        ...bookingReqs.map(b => ({ ...b, sourceType: 'booking' })),
+        ...legacyEnq.map(e => ({ ...e, sourceType: 'enquiry' })),
+      ].sort(sortByTimeDesc('createdAt', 'created_at'));
+      if (status) rows = rows.filter(r => r.status === status);
+    } else if (kind === 'auditLogs') {
+      rows = await safeGetDocs('adminAuditLogs', 200);
+      rows.sort(sortByTimeDesc('createdAt'));
+    }
+
+    const start = page * size;
+    const paged = rows.slice(start, start + size);
+    return {
+      rows: paged,
+      total: rows.length,
+      next: start + size < rows.length,
+      capped: rows.length >= 200,
+    };
+  };
+
+  const getOwnerApplicationById = async (ownerId) => {
+    requiredUser();
+    const snap = await f.getDoc(f.doc(firestore, 'ownerApplications', ownerId));
+    return docRow(snap);
+  };
+
+  const adminReviewOwnerApplication = async (ownerId, { status, reviewNote = '', internalNotes = '' }) => {
+    const u = requiredUser();
+    const allowed = ['under_review', 'more_info_required', 'approved', 'rejected', 'suspended'];
+    if (!allowed.includes(status)) throw new Error('Invalid status');
+    const path = `ownerApplications/${ownerId}`;
+    try {
+      const ref = f.doc(firestore, 'ownerApplications', ownerId);
+      const snap = await f.getDoc(ref);
+      if (!snap.exists()) throw new Error('Application not found');
+      const existing = snap.data();
+      const history = Array.isArray(existing.statusHistory) ? [...existing.statusHistory] : [];
+      history.push({
+        status,
+        at: new Date().toISOString(),
+        by: u.email || u.uid,
+        note: sanitizeStr(reviewNote || internalNotes, 300),
+      });
+      await f.updateDoc(ref, {
+        status,
+        reviewNote: sanitizeStr(reviewNote, 1500),
+        internalNotes: sanitizeStr(internalNotes, 2000),
+        reviewedBy: u.email || u.uid,
+        reviewedAt: f.serverTimestamp(),
+        statusHistory: history.slice(-40),
+        updatedAt: f.serverTimestamp(),
+      });
+      await recordAuditLog({
+        targetType: 'ownerApplication',
+        targetId: ownerId,
+        action: status,
+        note: reviewNote || internalNotes,
+      });
+      const updated = await f.getDoc(ref);
+      return docRow(updated);
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
+  const getListing = async (id) => {
+    requiredUser();
+    const snap = await f.getDoc(f.doc(firestore, 'ravy_listings', id));
+    return docRow(snap);
+  };
+
+  const adminReviewListing = async (id, { status, reviewNote = '' }) => {
+    requiredUser();
+    const path = `ravy_listings/${id}`;
+    try {
+      const ref = f.doc(firestore, 'ravy_listings', id);
+      const snap = await f.getDoc(ref);
+      if (!snap.exists()) throw new Error('Listing not found');
+      const data = snap.data();
+      const pubRef = f.doc(firestore, 'ravy_public_listings', id);
+      const noteValue = status === 'approved' ? (sanitizeStr(reviewNote, 1500) || null) : sanitizeStr(reviewNote, 1500);
+      await f.updateDoc(ref, {
+        status,
+        review_note: noteValue,
+        updated_at: f.serverTimestamp(),
+      });
+      if (status === 'approved') {
+        await f.setDoc(pubRef, {
+          id: data.id,
+          business_name: data.business_name,
+          category: data.category,
+          city: data.city,
+          locality: data.locality,
+          address: data.address,
+          price_inr: data.price_inr,
+          price_unit: data.price_unit,
+          amenities: data.amenities || [],
+          description: data.description,
+          availability: data.availability,
+          photo_paths: [],
+          updated_at: f.serverTimestamp(),
+        });
+      } else {
+        await f.deleteDoc(pubRef).catch(() => {});
+      }
+      await recordAuditLog({
+        targetType: 'listing',
+        targetId: id,
+        action: status,
+        note: reviewNote,
+      });
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
+  const listingPhotoURL = async (photoPath) => {
+    requiredUser();
+    if (!photoPath || typeof photoPath !== 'string' || photoPath.includes('..')) return '';
+    const storageAPI = await loadStorageSdk();
+    const storage = storageAPI.getStorage(app);
+    const blob = await storageAPI.getBlob(storageAPI.ref(storage, `ravy-listing-photos/${photoPath}`));
     return URL.createObjectURL(blob);
   };
 
@@ -763,7 +1062,7 @@ async function createClient(mode) {
 
   return {
     authOnly: false,
-    storageEnabled: false,
+    storageEnabled: Boolean(config.storageEnabled),
     getUser,
     isAdmin,
     signup,
@@ -778,5 +1077,16 @@ async function createClient(mode) {
     createFile,
     createNote,
     createMember,
+    getOwnerApplication,
+    saveOwnerApplication,
+    uploadOwnerDocument,
+    getOwnerDocumentBlobUrl,
+    adminOverviewStats,
+    adminList,
+    getOwnerApplicationById,
+    adminReviewOwnerApplication,
+    getListing,
+    adminReviewListing,
+    listingPhotoURL,
   };
 }

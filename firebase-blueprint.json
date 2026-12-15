@@ -30,23 +30,73 @@
       },
       "required": ["displayName", "email", "createdAt"]
     },
+    "OwnerApplication": {
+      "title": "Business Owner Application",
+      "description": "5-step business owner onboarding application reviewed by RAVY admins.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "designation": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "alternatePhone": { "type": "string" },
+        "businessName": { "type": "string" },
+        "category": { "type": "string", "enum": ["housing", "food", "student-services", "other"] },
+        "city": { "type": "string", "enum": ["navi-mumbai", "mumbai", "pune", "bengaluru", "delhi"] },
+        "locality": { "type": "string" },
+        "address": { "type": "string" },
+        "nearbyColleges": { "type": "string" },
+        "mapUrl": { "type": "string" },
+        "priceRange": { "type": "string" },
+        "operatingSince": { "type": "string" },
+        "summary": { "type": "string" },
+        "docPaths": { "type": "array", "items": { "type": "string" } },
+        "acceptedTerms": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "submitted", "under_review", "more_info_required", "approved", "rejected", "suspended"] },
+        "reviewNote": { "type": "string" },
+        "internalNotes": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "statusHistory": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "email", "phone", "businessName", "category", "city", "status", "createdAt", "updatedAt"]
+    },
+    "AdminAccess": {
+      "title": "Admin Access Record",
+      "description": "Server/Console-managed allowlist document granting RAVY admin access.",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string" }
+      },
+      "required": ["active"]
+    },
+    "AdminAuditLog": {
+      "title": "Admin Audit Log",
+      "description": "Immutable trail of admin review and moderation actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "action": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "targetType", "targetId", "action", "createdAt"]
+    },
     "SavedListing": {
       "title": "Saved Listing or Event",
       "description": "Persistent student bookmark for a listing or event.",
       "type": "object",
       "properties": {
-        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemId": { "type": "string" },
         "itemType": { "type": "string", "enum": ["listing", "event"] },
-        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
-        "kind": { "type": "string", "maxLength": 80 },
-        "group": { "type": "string", "maxLength": 40 },
-        "city": { "type": "string", "maxLength": 40 },
-        "area": { "type": "string", "maxLength": 120 },
-        "price": { "type": "number" },
-        "unit": { "type": "string", "maxLength": 40 },
-        "dateLabel": { "type": "string", "maxLength": 120 },
-        "place": { "type": "string", "maxLength": 160 },
-        "summary": { "type": "string", "maxLength": 400 },
+        "title": { "type": "string" },
         "savedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["itemId", "itemType", "title", "savedAt"]
@@ -56,18 +106,9 @@
       "description": "Listing or event recently opened by a student.",
       "type": "object",
       "properties": {
-        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemId": { "type": "string" },
         "itemType": { "type": "string", "enum": ["listing", "event"] },
-        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
-        "kind": { "type": "string", "maxLength": 80 },
-        "group": { "type": "string", "maxLength": 40 },
-        "city": { "type": "string", "maxLength": 40 },
-        "area": { "type": "string", "maxLength": 120 },
-        "price": { "type": "number" },
-        "unit": { "type": "string", "maxLength": 40 },
-        "dateLabel": { "type": "string", "maxLength": 120 },
-        "place": { "type": "string", "maxLength": 160 },
-        "summary": { "type": "string", "maxLength": 400 },
+        "title": { "type": "string" },
         "viewedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["itemId", "itemType", "title", "viewedAt"]
@@ -77,61 +118,29 @@
       "description": "In-app notification record for a student.",
       "type": "object",
       "properties": {
-        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
-        "body": { "type": "string", "maxLength": 500 },
-        "type": { "type": "string", "maxLength": 40 },
-        "link": { "type": "string", "maxLength": 200 },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string" },
+        "link": { "type": "string" },
         "read": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "read", "createdAt"]
-    },
-    "UserFolder": {
-      "title": "User Folder",
-      "description": "Folder owned by a user for organizing file metadata.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["name", "createdAt"]
-    },
-    "UserFile": {
-      "title": "User File",
-      "description": "File metadata owned by a user.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "folderId": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "size": { "type": "string", "minLength": 1, "maxLength": 40 },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["name", "size", "createdAt"]
-    },
-    "UserNote": {
-      "title": "User Note",
-      "description": "Personal workspace note owned by a user.",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "content": { "type": "string", "maxLength": 2000 },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["title", "createdAt"]
-    },
-    "UserTeamMember": {
-      "title": "User Team Member",
-      "description": "Team member entry managed within a user workspace.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-        "role": { "type": "string", "maxLength": 80 },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["name", "createdAt"]
     }
   },
   "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminAccess" },
+      "description": "Console-managed admin access documents."
+    },
+    "/ownerApplications/{uid}": {
+      "schema": { "$ref": "#/entities/OwnerApplication" },
+      "description": "Business owner verification and onboarding applications."
+    },
+    "/adminAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Audit logs of RAVY admin moderation actions."
+    },
     "/users/{uid}": {
       "schema": { "$ref": "#/entities/UserAccount" },
       "description": "Per-user workspace or student profile document."
@@ -147,22 +156,6 @@
     "/users/{uid}/notifications/{notifId}": {
       "schema": { "$ref": "#/entities/UserNotification" },
       "description": "Notifications belonging to the authenticated student."
-    },
-    "/users/{uid}/folders/{folderId}": {
-      "schema": { "$ref": "#/entities/UserFolder" },
-      "description": "Folders belonging to the authenticated user."
-    },
-    "/users/{uid}/files/{fileId}": {
-      "schema": { "$ref": "#/entities/UserFile" },
-      "description": "File metadata records belonging to the authenticated user."
-    },
-    "/users/{uid}/notes/{noteId}": {
-      "schema": { "$ref": "#/entities/UserNote" },
-      "description": "Notes belonging to the authenticated user."
-    },
-    "/users/{uid}/teamMembers/{memberId}": {
-      "schema": { "$ref": "#/entities/UserTeamMember" },
-      "description": "Team members belonging to the authenticated user."
     }
   }
 }
