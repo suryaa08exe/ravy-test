@@ -33,9 +33,17 @@
    <button class="primary" id="owner-auth-submit" type="submit">Create account</button>
   </form>
   <div class="portal-actions portal-auth-links">
+   <button class="outline" type="button" id="owner-google-auth">Continue with Google</button>
    <button class="plain" type="button" id="owner-switch-mode">Already have an account? Sign in</button>
    <button class="plain" type="button" id="owner-forgot" hidden>Forgot password?</button>
    <button class="plain" type="button" id="owner-resend" hidden>Resend verification</button>
+  </div>
+ </section>
+ <section id="portal-verify" class="portal-panel portal-narrow" aria-labelledby="verify-heading" hidden>
+  <h2 id="verify-heading">Verify your email</h2>
+  <p id="verify-message"></p>
+  <div class="portal-actions">
+   <button class="primary" type="button" id="verify-login-btn">Login</button>
   </div>
  </section>
  <section id="portal-profile" class="portal-panel portal-narrow" aria-labelledby="profile-heading" hidden>

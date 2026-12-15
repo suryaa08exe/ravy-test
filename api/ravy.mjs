@@ -22,7 +22,7 @@ function enableOwnerLinks(body){
 }
 function accountHeaders(config){
  const authOrigin=config?' https://'+config.firebaseConfig.authDomain:'';
- return {'Content-Security-Policy':"default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self'; img-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://storage.googleapis.com"+authOrigin+"; frame-src 'self'"+authOrigin+"; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'",
+ return {'Content-Security-Policy':"default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com; style-src 'self'; img-src 'self' blob: https://www.google-analytics.com https://*.googleusercontent.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://analytics.google.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://storage.googleapis.com"+authOrigin+"; frame-src 'self' https://apis.google.com"+authOrigin+"; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'",
   'X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
 }
 export async function handle(request,env=process.env){

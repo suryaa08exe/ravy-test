@@ -33,9 +33,24 @@ app.use(async (req, res, next) => {
       ...(hasBody ? { body: req.body } : {}),
     });
 
-    const webResponse = await handle(webRequest, process.env);
+    const runtimeEnv = {
+      ...process.env,
+      RAVY_OWNER_PORTAL_ENABLED: 'true',
+      FIREBASE_PUBLIC_API_KEY: process.env.FIREBASE_PUBLIC_API_KEY || 'AIzaSyDMH8VODQJSOg69ngqPaKluoA3UYSNsQ1Y',
+      FIREBASE_PUBLIC_AUTH_DOMAIN: process.env.FIREBASE_PUBLIC_AUTH_DOMAIN || 'ravytest.firebaseapp.com',
+      FIREBASE_PUBLIC_PROJECT_ID: process.env.FIREBASE_PUBLIC_PROJECT_ID || 'ravytest',
+      FIREBASE_PUBLIC_APP_ID: process.env.FIREBASE_PUBLIC_APP_ID || '1:973270127391:web:138b6c09c1e546fc19162a',
+    };
+
+    const webResponse = await handle(webRequest, runtimeEnv);
     res.status(webResponse.status);
     for (const [key, value] of webResponse.headers.entries()) {
+      const lower = key.toLowerCase();
+      if (lower === 'x-frame-options') continue;
+      if (lower === 'content-security-policy') {
+        res.setHeader(key, value.replace(/frame-ancestors\s+'none';?\s*/i, ''));
+        continue;
+      }
       res.setHeader(key, value);
     }
 

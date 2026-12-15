@@ -1,4 +1,3 @@
-import {client} from './portal-client.js';
 const CATEGORIES={'housing':'PG / hostel','food':'Mess / tiffin','student-services':'Student service','other':'Other business'};
 const UNITS={per_month:'month',per_meal:'meal',per_day:'day',per_service:'service'};
 const AVAILABILITY={available:'Available',limited:'Limited availability',unavailable:'Currently unavailable',ask:'Confirm availability'};
@@ -16,18 +15,6 @@ export function listingFromPortal(row){
   amenities:(Array.isArray(row.amenities)?row.amenities:[]).slice(0,30).map(x=>value(x,80)).filter(Boolean),
   terms:[['Availability',AVAILABILITY[row.availability]||'Confirm availability']],photoPaths:[],callThroughRavyOnly:true,portal:true};
 }
-export async function publicListings(){
- const catalogue=await client({publicOnly:true});
- const results=[];const pageSize=125;
- let after=null;
- for(let page=0;page<8;page++){
-  const {rows,cursor}=await catalogue.getPublicPage(after,pageSize);
-  results.push(...rows.map(listingFromPortal).filter(Boolean));
-  if(!cursor||rows.length<pageSize)break;
-  after=cursor;
- }
- return results;
-}
-// Review photos are intentionally private. A future media route can stream a
-// separately authorized public asset; never expose a Storage bearer URL.
+// Firestore and Storage are intentionally disabled while using Firebase Authentication only.
+export async function publicListings(){return [];}
 export async function approvedPhotoURLs(){return [];}

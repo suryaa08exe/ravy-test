@@ -16,7 +16,7 @@ const dateLabel = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeSt
 const params = new URLSearchParams(location.search);
 const adminNext = params.get('next') === 'admin';
 const dashboardMode = location.pathname === '/owner-dashboard' || adminNext;
-const sections = ['portal-auth', 'portal-profile', 'portal-dashboard', 'portal-editor'];
+const sections = ['portal-auth', 'portal-verify', 'portal-profile', 'portal-dashboard', 'portal-editor'];
 
 let db, user, profile, editor;
 let authMode = dashboardMode ? 'signin' : 'signup';
@@ -64,16 +64,32 @@ function dashboardUrl() {
   return url.toString();
 }
 
-function friendlyAuth(error) {
+function friendlyAuth(error, mode) {
   switch (error?.code) {
-    case 'auth/email-unverified': return 'Confirm your email using the message from RAVY, then sign in.';
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
-    case 'auth/user-not-found': return 'That email and password do not match. Try again or reset your password.';
-    case 'auth/weak-password': return 'Choose a stronger password with at least 8 characters.';
-    case 'auth/too-many-requests': return 'Too many attempts. Wait a few minutes and try again.';
-    case 'auth/email-already-in-use': return 'Couldn’t create an account. If you registered before, sign in or resend verification.';
-    default: return 'This account request did not go through. Check your details and try again.';
+    case 'auth/user-not-found':
+      return 'Email or password is incorrect';
+    case 'auth/invalid-email':
+      return mode === 'signin' ? 'Email or password is incorrect' : 'Enter a valid email address.';
+    case 'auth/email-already-in-use':
+      return 'User already exists. Please sign in';
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
+      return 'Choose a stronger password with at least 8 characters.';
+    case 'auth/operation-not-allowed':
+      return 'This sign-in method is not enabled in Firebase Authentication yet.';
+    case 'auth/unauthorized-domain':
+      return 'Add ' + location.hostname + ' to Firebase Authentication Authorized Domains.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-in was cancelled.';
+    case 'auth/popup-blocked':
+      return 'Pop-up was blocked by the browser. Allow pop-ups and try again.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Wait a few minutes and try again.';
+    default:
+      return 'This account request did not go through. Check your details and try again.';
   }
 }
 
@@ -83,7 +99,7 @@ function setAuthMode(mode) {
   const signup = mode === 'signup';
   const recover = mode === 'recover';
   const resend = mode === 'resend';
-  const heading = signup ? 'Create your owner account' : recover ? 'Reset your password' : resend ? 'Resend verification' : 'Sign in to RAVY';
+  const heading = signup ? 'Create your owner account' : recover ? 'Reset your password' : resend ? 'Resend verification' : 'Owner sign in';
   $('auth-heading').textContent = heading;
   $('owner-password-label').hidden = recover;
   $('owner-password').required = !recover;
@@ -91,13 +107,24 @@ function setAuthMode(mode) {
   $('owner-password').autocomplete = signup ? 'new-password' : 'current-password';
   $('owner-password').value = '';
   $('owner-password-help').hidden = !signup;
-  $('owner-password-help').textContent = 'Use at least 8 characters. Confirm your email before submitting a listing.';
+  $('owner-password-help').textContent = 'Use at least 8 characters.';
   $('owner-auth-submit').textContent = signup ? 'Create account' : recover ? 'Send reset link' : resend ? 'Send verification link' : 'Sign in';
+  $('owner-google-auth').hidden = recover || resend;
   $('owner-switch-mode').textContent = signup ? 'Already have an account? Sign in' : recover || resend ? 'Back to sign in' : 'New to RAVY? Create an account';
   $('owner-switch-mode').hidden = adminNext && !recover && !resend;
   $('owner-forgot').hidden = mode !== 'signin';
-  $('owner-resend').hidden = mode !== 'signin' || adminNext;
+  $('owner-resend').hidden = true;
   $('portal-sign-out').hidden = true;
+}
+
+function showVerificationScreen(email) {
+  user = undefined;
+  $('owner-password').value = '';
+  $('portal-sign-out').hidden = true;
+  $('verify-message').textContent = 'We have sent you a verification email to ' + email + '. Please verify it and log in.';
+  show('portal-verify');
+  setStatus();
+  $('verify-login-btn').focus();
 }
 
 function signInView(message = '', kind = 'info') {
@@ -130,7 +157,11 @@ async function openAccount(authUser) {
     document.title = 'Owner dashboard | RAVY';
   }
   $('portal-title').textContent = 'Manage your business on RAVY.';
-  $('portal-intro').textContent = 'Keep your listing details, photos and availability up to date.';
+  $('portal-intro').textContent = authUser.email ? 'Signed in as ' + authUser.email + '.' : 'Keep your listing details, photos and availability up to date.';
+  if (db.authOnly) {
+    await openDashboard();
+    return;
+  }
   try {
     const data = await db.getProfile(authUser.id);
     if (user?.id !== authUser.id) return;
@@ -156,10 +187,18 @@ function openProfile() {
 }
 
 async function openDashboard(message = '') {
-  if (!user || !profile) return;
+  if (!user || (!db.authOnly && !profile)) return;
   clearPhotos();
   show('portal-dashboard');
   setStatus(message);
+  if (db.authOnly) {
+    $('edit-owner-profile').hidden = true;
+    $('new-listing').hidden = true;
+    $('refresh-enquiries').hidden = true;
+    $('portal-listings').replaceChildren(make('p', 'You are signed in. Listing storage is not enabled yet.', 'portal-notice'));
+    $('portal-enquiry-list').replaceChildren(make('p', 'No enquiries yet.', 'portal-help'));
+    return;
+  }
   await loadListings();
   if (!$('portal-dashboard').hidden) await loadEnquiries();
 }
@@ -424,6 +463,39 @@ $('owner-resend').addEventListener('click', () => {
   $('owner-email').focus();
 });
 
+$('verify-login-btn').addEventListener('click', () => {
+  setAuthMode('signin');
+  setStatus();
+  $('owner-email').focus();
+});
+
+$('owner-google-auth').addEventListener('click', async () => {
+  if (!db) return;
+  const googleBtn = $('owner-google-auth');
+  const submit = $('owner-auth-submit');
+  googleBtn.disabled = true;
+  submit.disabled = true;
+  $('owner-switch-mode').disabled = true;
+  $('owner-forgot').disabled = true;
+  setStatus();
+  try {
+    const account = await db.signinWithGoogle();
+    $('owner-password').value = '';
+    await openAccount(account);
+  } catch (error) {
+    if (error?.code === 'auth/email-unverified') {
+      showVerificationScreen(error.email || '');
+    } else {
+      setStatus(friendlyAuth(error, 'google'), 'error', true);
+    }
+  } finally {
+    googleBtn.disabled = false;
+    submit.disabled = false;
+    $('owner-switch-mode').disabled = false;
+    $('owner-forgot').disabled = false;
+  }
+});
+
 $('owner-auth-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!db) return;
@@ -431,32 +503,40 @@ $('owner-auth-form').addEventListener('submit', async (event) => {
   const password = $('owner-password').value;
   const confirmedMode = authMode;
   const submit = $('owner-auth-submit');
+  const googleBtn = $('owner-google-auth');
   submit.disabled = true;
+  googleBtn.disabled = true;
   $('owner-switch-mode').disabled = true;
   $('owner-forgot').disabled = true;
   $('owner-resend').disabled = true;
   setStatus();
   try {
     if (confirmedMode === 'signup') {
-      await db.signup(email,password,dashboardUrl());
-      setAuthMode('signin');
-      setStatus('Check your email for a verification link, then sign in.', 'info', true);
+      const result = await db.signup(email, password);
+      showVerificationScreen(result.email || email);
     } else if (confirmedMode === 'signin') {
-      const account=await db.signin(email,password);
+      const account = await db.signin(email, password);
       $('owner-password').value = '';
       await openAccount(account);
     } else if (confirmedMode === 'recover') {
-      await db.reset(email,dashboardUrl());
+      await db.reset(email);
       setAuthMode('signin');
       setStatus('If the address has a RAVY account, a reset link is on its way.', 'info', true);
     } else if (confirmedMode === 'resend') {
-      await db.resend(email,password,dashboardUrl());
+      await db.resend(email, password, dashboardUrl());
       setAuthMode('signin');
       setStatus('If your account still needs verification, a link is on its way.', 'info', true);
     }
-  } catch (error) { setStatus(friendlyAuth(error), 'error', true); }
+  } catch (error) {
+    if (error?.code === 'auth/email-unverified') {
+      showVerificationScreen(error.email || email);
+    } else {
+      setStatus(friendlyAuth(error, confirmedMode), 'error', true);
+    }
+  }
   finally {
     submit.disabled = false;
+    googleBtn.disabled = false;
     $('owner-switch-mode').disabled = false;
     $('owner-forgot').disabled = false;
     $('owner-resend').disabled = false;
