@@ -7,7 +7,7 @@
     "dev": "npm run build && node server.mjs",
     "start": "node server.mjs",
     "build": "node scripts/build-vercel.mjs",
-    "lint": "node --check server.mjs && node --check api/ravy.mjs && node --check scripts/build-vercel.mjs && node --check web/icons.js && node --check web/reviews-core.js && node --check web/explore-core.js && node --check web/maps-loader.js && node --check web/explore-preview.js && node --check web/explore.js && node --check web/portal-marketplace.js && node --check web/portal-client.js && node --check web/auth.js && node --check web/student.js && node --check web/owners.js && node --check web/admin.js && node --check web/app.js && node --check web/listing.js && node --check web/colleges-page.js",
+    "lint": "node --check server.mjs && node --check api/ravy.mjs && node --check scripts/build-vercel.mjs && node --check web/icons.js && node --check web/mobile-nav.js && node --check web/reviews-core.js && node --check web/explore-core.js && node --check web/maps-loader.js && node --check web/explore-preview.js && node --check web/explore.js && node --check web/portal-marketplace.js && node --check web/portal-client.js && node --check web/auth.js && node --check web/student.js && node --check web/owners.js && node --check web/admin.js && node --check web/app.js && node --check web/listing.js && node --check web/colleges-page.js",
     "test": "npm run build && node scripts/test-vercel.mjs && node --experimental-vm-modules scripts/test-ravy-firebase-portal.mjs"
   },
   "dependencies": {

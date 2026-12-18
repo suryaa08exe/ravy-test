@@ -223,16 +223,103 @@
 .compare-table th { color: var(--muted); font-weight: 600; width: 160px; background: var(--bg); }
 .compare-table thead th { color: var(--ink); font-size: 0.95rem; background: var(--surface); }
 
+/* Mobile Student Bottom Navigation Bar & Sheet (hidden on desktop) */
+.student-bottom-nav { display: none; }
+.mobile-sheet-dialog {
+  width: min(100vw, 520px);
+  max-width: 100vw;
+  max-height: 82dvh;
+  margin: auto auto 0;
+  border-radius: 20px 20px 0 0;
+  border-bottom: 0;
+  padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+}
+.mobile-sheet-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 12px;
+}
+.mobile-sheet-head h2 { margin: 0; font-size: 1.2rem; }
+.mobile-sheet-head form { margin: 0; }
+.mobile-sheet-links { display: grid; gap: 4px; }
+.mobile-sheet-links .student-nav-link { min-height: 48px; }
+
 /* Responsive */
 @media (max-width: 900px) {
-  .student-shell, .owner-shell { grid-template-columns: 1fr; }
-  .student-nav, .owner-sidebar {
-    position: static; display: flex; flex-wrap: nowrap; overflow-x: auto; padding: 8px;
+  .portal-main { padding-block: 18px 40px; }
+  .portal-intro { margin-bottom: 16px; }
+  .student-shell, .owner-shell { grid-template-columns: 1fr; gap: 16px; }
+  .student-nav { display: none; }
+  .owner-sidebar {
+    position: static;
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px;
+    padding: 8px;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
   }
-  .student-nav-link, .owner-nav-btn { white-space: nowrap; flex: none; width: auto; }
-  .portal-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .owner-sidebar::-webkit-scrollbar { display: none; }
+  .owner-nav-btn { white-space: nowrap; flex: none; width: auto; min-height: 44px; scroll-snap-align: start; }
+  .portal-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .portal-stat-card { padding: 14px 16px; }
+
+  .student-bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: center;
+    padding: 4px max(6px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-right, 0px));
+    background: rgba(14, 10, 9, 0.96);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(232, 85, 24, 0.24);
+  }
+  .student-bottom-nav[hidden] { display: none !important; }
+  .sbn-item {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 48px; padding: 4px 2px;
+    border: 0; background: transparent; color: var(--muted);
+    text-decoration: none; font-size: 0.66rem; font-weight: 600; line-height: 1.1;
+    border-radius: var(--r-sm);
+    white-space: nowrap;
+  }
+  .sbn-item[aria-current="page"] { color: var(--accent-bright); }
+  .sbn-badge {
+    position: absolute; top: 3px; right: max(4px, calc(50% - 19px));
+    min-width: 16px; height: 16px; padding: 0 4px;
+    border-radius: 999px; background: var(--accent); color: #ffffff;
+    font-size: 0.62rem; font-weight: 700; display: grid; place-items: center;
+  }
+  body.has-student-bottom-nav .student-foot {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  body.has-student-bottom-nav .portal-main {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
 }
 @media (max-width: 600px) {
   .portal-fields, .student-grid-2 { grid-template-columns: 1fr; }
   .amenity-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portal-narrow { max-width: 100%; }
+  .portal-panel { padding: 16px; border-radius: var(--r-md); }
+  .student-hero-card { padding: 16px; }
+  .student-hero-card .portal-actions, .portal-section-head .portal-actions { width: 100%; }
+  .student-hero-card .portal-actions > a,
+  .student-hero-card .portal-actions > button { flex: 1 1 auto; min-height: 44px; }
+  .student-tabs {
+    flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .student-tabs::-webkit-scrollbar { display: none; }
+  .student-tab { flex: none; white-space: nowrap; min-height: 40px; }
+  .owner-inline-select { width: 100%; min-height: 44px; }
+  .portal-form input[type="file"] { max-width: 100%; }
+  .compare-wrap { -webkit-overflow-scrolling: touch; margin-inline: -4px; padding-inline: 4px; }
+  .compare-table th:first-child, .compare-table td:first-child {
+    position: sticky; left: 0; background: var(--surface); z-index: 1;
+  }
+  .portal-form > .primary, .portal-form > .outline { width: 100%; justify-self: stretch; min-height: 46px; }
+}
+@media (max-width: 380px) {
+  .amenity-picker-grid { grid-template-columns: 1fr; }
+  .portal-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .sbn-item { font-size: 0.62rem; }
 }

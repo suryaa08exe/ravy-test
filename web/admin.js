@@ -1,6 +1,8 @@
 import { client } from './portal-client.js';
 import { iconEl, resolveAmenities } from './icons.js';
+import { mountMobileMenu } from './mobile-nav.js';
 
+mountMobileMenu();
 const $ = (id) => document.getElementById(id);
 const labels = {
   draft: 'Draft',
@@ -384,6 +386,8 @@ function renderFilters() {
   for (const tab of document.querySelectorAll('.admin-tabs [data-view]')) {
     tab.setAttribute('aria-pressed', String(tab.dataset.view === activeView));
   }
+  const mobSelect = $('admin-mobile-view-select');
+  if (mobSelect && mobSelect.value !== activeView) mobSelect.value = activeView;
   $('admin-view-kicker').textContent = view.kicker;
   $('admin-view-title').textContent = view.title;
   ui.searchLabel.hidden = !view.search;
@@ -1347,6 +1351,9 @@ ui.signOut.addEventListener('click', async () => {
 for (const button of document.querySelectorAll('.admin-tabs [data-view]')) {
   button.addEventListener('click', () => changeView(button.dataset.view));
 }
+$('admin-mobile-view-select')?.addEventListener('change', (e) => {
+  changeView(e.target.value);
+});
 
 $('admin-clear-owner').addEventListener('click', () => changeView('listings'));
 $('admin-refresh').addEventListener('click', () => void Promise.all([loadOverviewStats(), loadPage()]));

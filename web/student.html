@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
  <meta charset="utf-8">
- <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#120b09">
  <meta name="robots" content="noindex, nofollow">
  <title>Student Dashboard | RAVY</title>
@@ -314,6 +314,30 @@
  </section>
 </main>
 <datalist id="student-college-suggestions"></datalist>
-<footer class="wrap sitefoot portal-foot"><p>RAVY · Student Portal</p><a href="/">Back to marketplace</a></footer>
+<footer class="wrap sitefoot portal-foot student-foot"><p>RAVY · Student Portal</p><a href="/">Back to marketplace</a></footer>
+
+<nav id="student-bottom-nav" class="student-bottom-nav" aria-label="Student quick navigation" hidden>
+ <a class="sbn-item" href="/student" data-route="overview"><span data-icon="home" data-icon-size="20"></span><span>Home</span></a>
+ <a class="sbn-item" href="/explore"><span data-icon="compass" data-icon-size="20"></span><span>Explore</span></a>
+ <a class="sbn-item" href="/student/saved" data-route="saved"><span data-icon="bookmark" data-icon-size="20"></span><span>Saved</span><b class="sbn-badge tabular" id="sbn-saved-count" hidden>0</b></a>
+ <a class="sbn-item" href="/student/enquiries" data-route="enquiries"><span data-icon="messageSquare" data-icon-size="20"></span><span>Enquiries</span><b class="sbn-badge tabular" id="sbn-enq-count" hidden>0</b></a>
+ <a class="sbn-item" href="/student/profile" data-route="profile"><span data-icon="user" data-icon-size="20"></span><span>Profile</span></a>
+ <button type="button" id="sbn-more-btn" class="sbn-item" aria-haspopup="dialog" aria-expanded="false" aria-controls="student-more-sheet"><span data-icon="moreHorizontal" data-icon-size="20"></span><span>More</span></button>
+</nav>
+
+<dialog id="student-more-sheet" class="mobile-sheet-dialog" aria-labelledby="student-more-title">
+ <div class="mobile-sheet-head">
+  <h2 id="student-more-title">More sections</h2>
+  <form method="dialog"><button type="submit" class="outline" aria-label="Close more sections">Close</button></form>
+ </div>
+ <div class="mobile-sheet-links" id="student-more-links">
+  <a class="student-nav-link" href="/student/saved-places" data-route="saved-places"><span class="student-nav-label"><span data-icon="mapPin"></span><span>Saved Places</span></span><span class="student-badge tabular" id="more-saved-places-count">0</span></a>
+  <a class="student-nav-link" href="/student/bookings" data-route="bookings"><span class="student-nav-label"><span data-icon="calendar"></span><span>My Bookings</span></span><span class="student-badge tabular" id="more-bookings-count">0</span></a>
+  <a class="student-nav-link" href="/student/recently-viewed" data-route="recently-viewed"><span class="student-nav-label"><span data-icon="clock"></span><span>Recently Viewed</span></span></a>
+  <a class="student-nav-link" href="/student/events" data-route="events"><span class="student-nav-label"><span data-icon="star"></span><span>Events</span></span></a>
+  <a class="student-nav-link" href="/student/notifications" data-route="notifications"><span class="student-nav-label"><span data-icon="bell"></span><span>Notifications</span></span><span class="student-badge tabular" id="more-notifs-count">0</span></a>
+  <a class="student-nav-link" href="/student/settings" data-route="settings"><span class="student-nav-label"><span data-icon="settings"></span><span>Settings</span></span></a>
+ </div>
+</dialog>
 </body>
 </html>

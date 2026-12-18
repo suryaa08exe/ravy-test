@@ -4,6 +4,7 @@ import {mountSupport} from './support-ui.js';
 import {publicListings} from './portal-marketplace.js';
 import {mountAccount} from './auth.js';
 import {iconHTML,hydrateIcons,AMENITY_CATALOG,resolveAmenities} from './icons.js';
+import {mountMobileMenu} from './mobile-nav.js';
 
 const $=s=>document.getElementById(s);
 const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -13,7 +14,16 @@ const selector=(el,values)=>{$(el).insertAdjacentHTML('beforeend',values.map(([v
 const AVAIL_LABEL={available:'Available',limited:'Limited availability',unavailable:'Fully occupied',ask:'Confirm via RAVY'};
 
 hydrateIcons();
+mountMobileMenu();
 selector('amenity',AMENITY_CATALOG.map(a=>[a.id,a.label]));
+
+const mobileFiltersBtn=$('mobile-filters-toggle'),filtersPanel=$('filters-v2-panel');
+if(mobileFiltersBtn&&filtersPanel){
+ mobileFiltersBtn.addEventListener('click',()=>{
+  const open=filtersPanel.classList.toggle('is-open');
+  mobileFiltersBtn.setAttribute('aria-expanded',String(open));
+ });
+}
 
 const params=new URL(location.href).searchParams, listingId=params.get('listing');
 const queryCity=listings.find(p=>p.approved===true&&p.id===listingId)?.city||(params.get('city')==='bangalore'?'bengaluru':params.get('city'));

@@ -38,11 +38,13 @@ import { colleges, listings as staticListings, cities } from './data.js';
 import { publicListings, publicCuratedPlaces, publicApprovedDeals } from './portal-marketplace.js';
 import { mountAccount } from './auth.js';
 import { iconHTML, hydrateIcons } from './icons.js';
+import { mountMobileMenu } from './mobile-nav.js';
 
 const $ = (id) => document.getElementById(id);
 
 mountQuotaBanner();
 hydrateIcons();
+mountMobileMenu();
 
 const state = {
   city: 'navi-mumbai',
@@ -72,6 +74,7 @@ const state = {
   studentProfile: null,
   studentApi: null,
   mobileView: 'map',
+  sheetState: 'collapsed', // 'collapsed' | 'half' | 'expanded'
   routeMode: 'WALKING',
   routeSummary: null,
 };
@@ -99,9 +102,14 @@ const REF_SOURCE_LABEL = {
 
 function setStatus(msg, kind = 'info') {
   const el = $('exp-status');
-  if (!el) return;
-  el.textContent = msg;
-  el.dataset.kind = kind;
+  if (el) {
+    el.textContent = msg;
+    el.dataset.kind = kind;
+  }
+  const peek = $('exp-sheet-peek');
+  if (peek) {
+    peek.textContent = msg;
+  }
 }
 
 function updateRefBadge() {
@@ -113,14 +121,61 @@ function updateRefBadge() {
   if (citySel && isValidCity(state.city)) citySel.value = state.city;
 }
 
+function resizeMapSoon(delay = 220) {
+  if (!map) return;
+  setTimeout(() => {
+    try {
+      window.google?.maps?.event?.trigger?.(map, 'resize');
+    } catch {
+      // ignore
+    }
+  }, delay);
+}
+
+function isMobileExplore() {
+  return window.innerWidth <= 960;
+}
+
+function setSheetState(next) {
+  const valid = next === 'expanded' || next === 'half' ? next : 'collapsed';
+  state.sheetState = valid;
+  const shell = $('exp-shell');
+  if (shell) shell.dataset.sheet = valid;
+
+  const btn = $('exp-sheet-toggle');
+  const lbl = $('exp-sheet-toggle-label');
+  if (btn && lbl) {
+    const iconSpan = btn.querySelector('span[data-icon]');
+    if (valid === 'expanded') {
+      btn.setAttribute('aria-label', 'Collapse results panel to show map');
+      btn.setAttribute('aria-expanded', 'true');
+      lbl.textContent = 'Show map';
+      if (iconSpan) iconSpan.innerHTML = iconHTML('chevronDown', 16);
+    } else if (valid === 'half') {
+      btn.setAttribute('aria-label', 'Expand results panel');
+      btn.setAttribute('aria-expanded', 'true');
+      lbl.textContent = 'Full list';
+      if (iconSpan) iconSpan.innerHTML = iconHTML('chevronUp', 16);
+    } else {
+      btn.setAttribute('aria-label', 'Show nearby results');
+      btn.setAttribute('aria-expanded', 'false');
+      lbl.textContent = 'Show list';
+      if (iconSpan) iconSpan.innerHTML = iconHTML('chevronUp', 16);
+    }
+  }
+  resizeMapSoon(240);
+}
+
 function setMobileView(view) {
   state.mobileView = view === 'list' ? 'list' : 'map';
   const shell = $('exp-shell');
   if (shell) shell.dataset.view = state.mobileView;
   $('exp-toggle-map')?.setAttribute('aria-pressed', String(state.mobileView === 'map'));
   $('exp-toggle-list')?.setAttribute('aria-pressed', String(state.mobileView === 'list'));
-  if (state.mobileView === 'map' && map) {
-    setTimeout(() => window.google?.maps?.event?.trigger?.(map, 'resize'), 60);
+  if (isMobileExplore()) {
+    setSheetState(state.mobileView === 'list' ? 'expanded' : 'collapsed');
+  } else if (state.mobileView === 'map') {
+    resizeMapSoon(80);
   }
 }
 
@@ -316,24 +371,31 @@ function renderResultsList() {
             : '';
       const isSaved = state.savedPlaceIds.has(normalizePlaceId(p.id));
       const isSelected = state.selectedPlace?.id === p.id;
+      const catInfo = getCategory(p.category);
+      const dirHref = safeExternalUrl(directionsUrl(p, state.center, 'walking'));
       return (
         `<article class="exp-card${isSelected ? ' is-selected' : ''}" data-place-idx="${idx}">` +
         `<div class="exp-card-head">` +
-        `<span class="exp-card-num">${idx + 1}</span>` +
+        `<span class="exp-card-thumb" aria-hidden="true">${iconHTML(catInfo.icon, 18)}<small>${idx + 1}</small></span>` +
         `<div class="exp-card-title-wrap">` +
         `<h3>${escapeHTML(p.name)}</h3>` +
         `<p class="exp-card-sub">${escapeHTML([p.primaryTypeLabel, price?.symbol, dist].filter(Boolean).join(' · '))}</p>` +
         `</div>` +
         `<button type="button" class="exp-save-icon" data-save-idx="${idx}" aria-pressed="${String(isSaved)}" aria-label="${isSaved ? 'Remove from saved places' : 'Save place'}">` +
-        iconHTML(isSaved ? 'bookmarkFilled' : 'bookmark', 16) +
+        iconHTML(isSaved ? 'bookmarkFilled' : 'bookmark', 17) +
         `</button>` +
         `</div>` +
         `<p class="exp-card-addr">${escapeHTML(p.address || 'Address unavailable')}</p>` +
         `<div class="exp-card-foot">` +
+        `<div class="exp-card-meta-left">` +
         (rating
           ? `<span class="exp-rating">${iconHTML('starFilled', 12)}${escapeHTML(rating)}<small>${escapeHTML(count)}</small></span>`
-          : `<span class="exp-muted">No Google rating yet</span>`) +
+          : `<span class="exp-muted">No Google rating</span>`) +
         openBadge +
+        `</div>` +
+        (dirHref
+          ? `<a class="exp-card-dir" href="${escapeHTML(dirHref)}" target="_blank" rel="noopener noreferrer" data-dir-link="1" aria-label="Directions to ${escapeHTML(p.name)}">${iconHTML('navigation', 13)}<span>Directions</span></a>`
+          : '') +
         `</div>` +
         `</article>`
       );
@@ -341,6 +403,10 @@ function renderResultsList() {
     .join('');
 
   box.onclick = (e) => {
+    if (e.target.closest('[data-dir-link]')) {
+      e.stopPropagation();
+      return;
+    }
     const saveBtn = e.target.closest('[data-save-idx]');
     if (saveBtn) {
       e.stopPropagation();
@@ -711,6 +777,9 @@ async function openPlaceDetail(item) {
   state.selectedPlace = item;
   clearRoute();
   renderDetailView(item, true);
+  if (isMobileExplore() && state.sheetState === 'collapsed') {
+    setSheetState('half');
+  }
   plotPlaceMarkers(state.filteredPlaces, { fitMap: false });
   if (map && item.location) {
     suppressMapMove = true;
@@ -1395,7 +1464,82 @@ async function initMapAndData() {
   }
 }
 
+function setupBottomSheet() {
+  const grab = $('exp-sheet-grab');
+  const toggleBtn = $('exp-sheet-toggle');
+  const filtersBtn = $('exp-filters-btn');
+  const filtersRow = $('exp-filters-row');
+
+  if (isMobileExplore()) {
+    setSheetState('collapsed');
+  }
+
+  toggleBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (state.sheetState === 'collapsed') setSheetState('half');
+    else if (state.sheetState === 'half') setSheetState('expanded');
+    else setSheetState('collapsed');
+  });
+
+  if (filtersBtn && filtersRow) {
+    filtersBtn.addEventListener('click', () => {
+      const open = filtersRow.classList.toggle('is-open');
+      filtersBtn.setAttribute('aria-expanded', String(open));
+      if (open && isMobileExplore() && state.sheetState === 'collapsed') {
+        setSheetState('half');
+      }
+    });
+  }
+
+  if (grab) {
+    let startY = 0;
+    let moved = false;
+    let pointerId = null;
+
+    grab.addEventListener('pointerdown', (e) => {
+      if (!isMobileExplore() || e.target.closest('button')) return;
+      startY = e.clientY;
+      moved = false;
+      pointerId = e.pointerId;
+      grab.setPointerCapture?.(e.pointerId);
+    });
+
+    grab.addEventListener('pointermove', (e) => {
+      if (pointerId === null || e.pointerId !== pointerId) return;
+      if (Math.abs(e.clientY - startY) > 18) moved = true;
+    });
+
+    const endDrag = (e) => {
+      if (pointerId === null || e.pointerId !== pointerId) return;
+      const dy = e.clientY - startY;
+      grab.releasePointerCapture?.(pointerId);
+      pointerId = null;
+      if (!moved) {
+        // Gentle tap toggles between collapsed and half-expanded.
+        setSheetState(state.sheetState === 'collapsed' ? 'half' : state.sheetState === 'half' ? 'expanded' : 'half');
+        return;
+      }
+      if (dy < -36) {
+        setSheetState(state.sheetState === 'collapsed' ? 'half' : 'expanded');
+      } else if (dy > 36) {
+        setSheetState(state.sheetState === 'expanded' ? 'half' : 'collapsed');
+      }
+    };
+
+    grab.addEventListener('pointerup', endDrag);
+    grab.addEventListener('pointercancel', () => {
+      pointerId = null;
+    });
+  }
+
+  window.addEventListener('resize', () => resizeMapSoon(160));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resizeMapSoon(120);
+  });
+}
+
 function wireControls() {
+  setupBottomSheet();
   $('exp-toggle-map')?.addEventListener('click', () => setMobileView('map'));
   $('exp-toggle-list')?.addEventListener('click', () => setMobileView('list'));
   $('exp-use-location')?.addEventListener('click', () => requestLiveLocation(true));

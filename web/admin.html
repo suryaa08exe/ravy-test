@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#120b09">
@@ -81,6 +81,25 @@
   </div>
 
   <div class="admin-shell">
+   <label class="admin-mobile-nav" for="admin-mobile-view-select">
+    <span class="eyebrow">Section</span>
+    <select id="admin-mobile-view-select" aria-label="Switch admin section">
+     <option value="applications">Owner applications</option>
+     <option value="listings">Listings</option>
+     <option value="owners">Owners</option>
+     <option value="students">Students</option>
+     <option value="bookings">Bookings</option>
+     <option value="enquiries">Enquiries</option>
+     <option value="reports">Reports</option>
+     <option value="reviews">Reviews</option>
+     <option value="reviewReports">Review reports</option>
+     <option value="curatedPlaces">Hotspots</option>
+     <option value="deals">Deals</option>
+     <option value="analytics">Analytics</option>
+     <option value="auditLogs">Audit log</option>
+     <option value="team">Team &amp; Access</option>
+    </select>
+   </label>
    <nav class="admin-tabs" aria-label="Manage RAVY">
     <button type="button" class="outline" data-view="applications" aria-pressed="true">Owner applications</button>
     <button type="button" class="outline" data-view="listings" aria-pressed="false">Listings</button>

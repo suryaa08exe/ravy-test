@@ -2,6 +2,7 @@ import {cities,colleges,listings} from './data.js';
 import {publicListings,publicPublishedReviews} from './portal-marketplace.js';
 import {mountAccount} from './auth.js';
 import {iconHTML,hydrateIcons,resolveAmenities} from './icons.js';
+import {mountMobileMenu} from './mobile-nav.js';
 import {
  REVIEW_CATEGORIES,STAY_PERIOD_OPTIONS,REVIEW_REPORT_REASONS,
  hasFoodFeature,applicableCategories,computeOverallRating,computeAggregateStats,
@@ -13,6 +14,7 @@ const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;'
 const AVAIL_LABEL={available:'Available',limited:'Limited availability',unavailable:'Fully occupied',ask:'Confirm availability via RAVY'};
 
 hydrateIcons();
+mountMobileMenu();
 
 const params=new URL(location.href).searchParams;
 const rawId=params.get('id')||params.get('listing')||'';
@@ -42,9 +44,11 @@ function renderGallery(item){
  const setActive=idx=>{
   currentIdx=(idx+imgs.length)%imgs.length;
   const src=imgs[currentIdx];
+  const counter=imgs.length>1?'<span class="gallery-counter tabular" aria-live="polite">'+(currentIdx+1)+' / '+imgs.length+'</span>':'';
   const controls=imgs.length>1
    ?'<button type="button" class="gallery-nav-btn gallery-nav-prev" id="gal-prev" aria-label="Previous photo">'+iconHTML('chevronLeft',18)+'</button>'
     +'<button type="button" class="gallery-nav-btn gallery-nav-next" id="gal-next" aria-label="Next photo">'+iconHTML('chevronRight',18)+'</button>'
+    +counter
    :'';
   main.innerHTML='<img src="'+escapeHTML(src)+'" alt="'+escapeHTML(item.title)+' photo '+(currentIdx+1)+'">'+controls;
   const img=main.querySelector('img');
@@ -57,8 +61,23 @@ function renderGallery(item){
    btn.setAttribute('aria-current',String(Number(btn.dataset.idx)===currentIdx));
   }
  };
+ if(imgs.length>1&&!main.dataset.swipeBound){
+  main.dataset.swipeBound='1';
+  let startX=0,startY=0;
+  main.addEventListener('touchstart',e=>{
+   const t=e.changedTouches?.[0];if(!t)return;
+   startX=t.clientX;startY=t.clientY;
+  },{passive:true});
+  main.addEventListener('touchend',e=>{
+   const t=e.changedTouches?.[0];if(!t)return;
+   const dx=t.clientX-startX,dy=t.clientY-startY;
+   if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.2){
+    setActive(dx<0?currentIdx+1:currentIdx-1);
+   }
+  },{passive:true});
+ }
  thumbs.innerHTML=imgs.length>1
-  ?imgs.map((src,i)=>'<button type="button" class="listing-thumb" data-idx="'+i+'" aria-current="'+(i===0)+'" aria-label="View photo '+(i+1)+'"><img src="'+escapeHTML(src)+'" alt=""></button>').join('')
+  ?imgs.map((src,i)=>'<button type="button" class="listing-thumb" data-idx="'+i+'" aria-current="'+(i===0)+'" aria-label="View photo '+(i+1)+'"><img src="'+escapeHTML(src)+'" alt="" loading="lazy"></button>').join('')
   :'';
  thumbs.onclick=e=>{const b=e.target.closest('[data-idx]');if(b)setActive(Number(b.dataset.idx));};
  setActive(0);
@@ -115,9 +134,14 @@ function renderListing(item){
  renderAmenitiesSection(item);
 
  const unit=item.unit||'month';
- $('panel-price').innerHTML=Number(item.price)>0
+ const priceMarkup=Number(item.price)>0
   ?'₹'+Number(item.price).toLocaleString('en-IN')+' <small>/ '+escapeHTML(unit)+'</small>'
   :'Confirm via RAVY';
+ $('panel-price').innerHTML=priceMarkup;
+ const mobPrice=$('mobile-cta-price');
+ if(mobPrice)mobPrice.innerHTML=priceMarkup;
+ const mobBar=$('listing-mobile-cta');
+ if(mobBar)mobBar.hidden=false;
 
  const termsRows=[];
  if(Array.isArray(item.rates)&&item.rates.length){
@@ -235,6 +259,10 @@ function toggleSave(){
 
 $('panel-save').addEventListener('click',toggleSave);
 $('panel-compare').addEventListener('click',toggleCompare);
+$('mobile-cta-enquire')?.addEventListener('click',()=>{
+ const panel=$('listing-action-panel');
+ if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
+});
 
 $('tab-booking').addEventListener('click',()=>{
  $('tab-booking').setAttribute('aria-pressed','true');

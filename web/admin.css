@@ -172,16 +172,41 @@
 }
 .admin-preview-amenity svg { width: 14px; height: 14px; color: var(--accent); }
 
+.admin-mobile-nav { display: none; }
+
 @media (max-width: 1040px) {
   .admin-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .admin-shell { grid-template-columns: 1fr; }
-  .admin-tabs { position: static; display: flex; flex-wrap: nowrap; overflow-x: auto; padding: 8px; }
-  .admin-tabs button { width: auto; white-space: nowrap; flex: none; }
+  .admin-shell { grid-template-columns: 1fr; gap: 14px; }
+  .admin-mobile-nav {
+    display: grid; gap: 5px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+  }
+  .admin-mobile-nav select { min-height: 44px; font-weight: 600; }
+  .admin-tabs { display: none; }
 }
 @media (max-width: 580px) {
-  .admin-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-result { grid-template-columns: 1fr; }
-  .admin-result .admin-actions { justify-content: flex-start; }
+  .admin-main { padding-block: 16px 40px; }
+  .admin-panel { padding: 16px; border-radius: var(--r-md); }
+  .admin-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .admin-kpi { padding: 12px 13px; }
+  #admin-filters { flex-direction: column; align-items: stretch; }
+  #admin-search-label, #admin-status-label { flex: 1 1 auto; width: 100%; }
+  #admin-filter-submit { width: 100%; min-height: 44px; }
+  .admin-result { grid-template-columns: 1fr; gap: 10px; padding: 14px; }
+  .admin-result .admin-actions { justify-content: flex-start; width: 100%; }
+  .admin-result .admin-actions > button,
+  .admin-result .admin-actions > a { flex: 1 1 auto; min-height: 42px; }
   .admin-facts { grid-template-columns: 1fr; }
   .admin-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-doc-item { flex-direction: column; align-items: flex-start; }
+  .admin-login { max-width: 100%; }
+  .admin-login .admin-actions > button { flex: 1 1 100%; min-height: 44px; }
+  .ravy-admin .admin-detail {
+    width: 100vw; max-width: 100vw; max-height: 92dvh;
+    margin: auto 0 0; padding: 18px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0; border-bottom: 0;
+  }
 }

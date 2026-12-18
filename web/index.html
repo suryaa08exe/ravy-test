@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
  <meta charset="utf-8">
- <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#120b09">
  <meta name="description" content="RAVY is a student marketplace for PGs, hostels, mess and tiffin services, student services, colleges and campus events across Navi Mumbai, Mumbai, Pune, Bengaluru and Delhi.">
  <title>RAVY | Everything a student needs, around their college</title>
@@ -155,7 +155,13 @@
      <button type="button" class="cat-tab" data-cat="events" aria-pressed="false"><span data-icon="calendar"></span>Events</button>
     </div>
 
-    <div class="filters-v2">
+    <div class="mobile-filters-bar">
+     <button type="button" id="mobile-filters-toggle" class="outline btn-with-icon mobile-filters-toggle" aria-expanded="false" aria-controls="filters-v2-panel">
+      <span data-icon="sliders" data-icon-size="16"></span>
+      <span>Filters</span>
+     </button>
+    </div>
+    <div class="filters-v2" id="filters-v2-panel">
      <div class="campus-picker" id="campus-picker">
       <label for="college">College</label>
       <div class="campus-picker-field">

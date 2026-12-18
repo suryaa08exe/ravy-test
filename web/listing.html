@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
  <meta charset="utf-8">
- <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#120b09">
  <meta name="description" content="View listing details, room pricing, Amenities & Facilities, rules, and request a booking or enquiry centrally through RAVY.">
  <title>Listing Details | RAVY</title>
@@ -140,7 +140,7 @@
      </section>
     </div>
 
-    <aside class="listing-action-panel" aria-label="Booking and enquiry">
+    <aside class="listing-action-panel" id="listing-action-panel" aria-label="Booking and enquiry">
      <div class="listing-price-head">
       <div class="listing-price-big" id="panel-price"></div>
       <div class="listing-panel-actions">
@@ -179,7 +179,7 @@
   </article>
  </main>
 
- <footer class="wrap sitefoot-grid">
+ <footer class="wrap sitefoot-grid listing-foot">
   <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY" decoding="async"></a>
   <p>Student life. Simplified. Independent marketplace for Navi Mumbai, Mumbai, Pune, Bengaluru &amp; Delhi.</p>
   <nav class="foot-links" aria-label="Footer navigation">
@@ -188,6 +188,11 @@
    <a href="/list-your-business">Owner Portal</a>
   </nav>
  </footer>
+
+ <div id="listing-mobile-cta" class="listing-mobile-cta" hidden>
+  <div class="listing-mobile-price" id="mobile-cta-price">Confirm via RAVY</div>
+  <button type="button" id="mobile-cta-enquire" class="primary">Enquire now</button>
+ </div>
 
  <dialog id="report-dialog" aria-labelledby="report-title">
   <h2 id="report-title">Report this listing</h2>

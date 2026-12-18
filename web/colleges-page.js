@@ -2,6 +2,11 @@ import { cities, colleges } from './data.js';
 import { directoryColleges, featuredCodes } from './colleges.js';
 import { mountSupport } from './support-ui.js';
 import { mountAccount } from './auth.js';
+import { hydrateIcons } from './icons.js';
+import { mountMobileMenu } from './mobile-nav.js';
+
+hydrateIcons();
+mountMobileMenu();
 
 const $ = (s) => document.getElementById(s);
 const escapeHTML = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => ({

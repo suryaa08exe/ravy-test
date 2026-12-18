@@ -3,9 +3,11 @@ import { cities, colleges, listings, events } from './data.js';
 import { directoryColleges } from './colleges.js';
 import { hydrateIcons, resolveAmenities } from './icons.js';
 import { publicListings } from './portal-marketplace.js';
+import { mountMobileMenu } from './mobile-nav.js';
 
 const $ = (id) => document.getElementById(id);
 hydrateIcons();
+mountMobileMenu();
 const BOOKING_STATUS_LABELS = {
   pending: 'Pending',
   contacted: 'Contacted',
@@ -91,6 +93,11 @@ function showPanel(panelId) {
   for (const id of ['student-auth', 'student-verify', 'student-dashboard']) {
     $(id).hidden = id !== panelId;
   }
+  const bottomNav = $('student-bottom-nav');
+  if (bottomNav) {
+    bottomNav.hidden = panelId !== 'student-dashboard';
+  }
+  document.body.classList.toggle('has-student-bottom-nav', panelId === 'student-dashboard');
 }
 
 function formatDate(raw) {
@@ -542,12 +549,30 @@ function renderSettings() {
 }
 
 function updateNavBadges() {
+  const unread = notifications.filter(n => !n.read).length;
   $('nav-saved-count').textContent = String(savedItems.length);
   const spBadge = $('nav-saved-places-count');
   if (spBadge) spBadge.textContent = String(savedPlaces.length);
   $('nav-bookings-count').textContent = String(bookings.length);
   $('nav-enquiries-count').textContent = String(enquiries.length);
-  $('nav-notifs-count').textContent = String(notifications.filter(n => !n.read).length);
+  $('nav-notifs-count').textContent = String(unread);
+
+  const sbnSaved = $('sbn-saved-count');
+  if (sbnSaved) {
+    sbnSaved.textContent = String(savedItems.length);
+    sbnSaved.hidden = savedItems.length === 0;
+  }
+  const sbnEnq = $('sbn-enq-count');
+  if (sbnEnq) {
+    sbnEnq.textContent = String(enquiries.length);
+    sbnEnq.hidden = enquiries.length === 0;
+  }
+  const moreSp = $('more-saved-places-count');
+  if (moreSp) moreSp.textContent = String(savedPlaces.length);
+  const moreBk = $('more-bookings-count');
+  if (moreBk) moreBk.textContent = String(bookings.length);
+  const moreNf = $('more-notifs-count');
+  if (moreNf) moreNf.textContent = String(unread);
 }
 
 function renderSavedPlacesView() {
@@ -698,14 +723,59 @@ function switchRoute(routeKey, push = true) {
     history.pushState({ route: activeRoute }, '', targetPath);
   }
   document.title = ROUTE_TITLES[activeRoute] || 'Student Dashboard | RAVY';
-  for (const link of document.querySelectorAll('#student-nav [data-route]')) {
+  for (const link of document.querySelectorAll('#student-nav [data-route], #student-bottom-nav [data-route], #student-more-links [data-route]')) {
     if (link.dataset.route === activeRoute) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
+  }
+  const moreBtn = $('sbn-more-btn');
+  const inMore = ['saved-places', 'bookings', 'recently-viewed', 'events', 'notifications', 'settings'].includes(activeRoute);
+  if (moreBtn) {
+    if (inMore) moreBtn.setAttribute('aria-current', 'page');
+    else moreBtn.removeAttribute('aria-current');
   }
   for (const section of document.querySelectorAll('#student-dashboard [data-view]')) {
     section.hidden = section.dataset.view !== activeRoute;
   }
 }
+
+function bindBottomNav() {
+  const bottomNav = $('student-bottom-nav');
+  const moreBtn = $('sbn-more-btn');
+  const moreSheet = $('student-more-sheet');
+  const moreLinks = $('student-more-links');
+  if (bottomNav) {
+    bottomNav.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-route]');
+      if (!link) return;
+      e.preventDefault();
+      switchRoute(link.dataset.route);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+  if (moreBtn && moreSheet) {
+    moreBtn.addEventListener('click', () => {
+      moreSheet.showModal();
+      moreBtn.setAttribute('aria-expanded', 'true');
+    });
+    moreSheet.addEventListener('close', () => {
+      moreBtn.setAttribute('aria-expanded', 'false');
+    });
+    moreSheet.addEventListener('click', (e) => {
+      if (e.target === moreSheet) moreSheet.close();
+    });
+  }
+  if (moreLinks && moreSheet) {
+    moreLinks.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-route]');
+      if (!link) return;
+      e.preventDefault();
+      moreSheet.close();
+      switchRoute(link.dataset.route);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+}
+bindBottomNav();
 
 function readLocalShortlist() {
   try {

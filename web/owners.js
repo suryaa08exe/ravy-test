@@ -1,9 +1,11 @@
 import { client } from './portal-client.js';
 import { hydrateIcons, iconHTML, AMENITY_CATALOG } from './icons.js';
 import { REVIEW_CATEGORIES, privacySafeName, starsHTML, formatReviewDate } from './reviews-core.js';
+import { mountMobileMenu } from './mobile-nav.js';
 
 const $ = (id) => document.getElementById(id);
 hydrateIcons();
+mountMobileMenu();
 
 const amenityPicker = $('lst-amenity-picker');
 if (amenityPicker) {

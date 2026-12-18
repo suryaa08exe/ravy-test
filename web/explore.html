@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
  <meta charset="utf-8">
- <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#120b09">
  <meta name="description" content="RAVY Explore — Discover gyms, cafes, libraries, transit, healthcare, study spaces, student hotspots, and daily essentials around your college or hostel.">
  <title>RAVY Explore | Discover Your Student Life Around You</title>
@@ -32,8 +32,20 @@
   </div>
  </header>
 
- <main class="exp-shell" id="exp-shell" data-view="map">
-  <aside class="exp-sidebar" aria-label="Explore search and results">
+ <main class="exp-shell" id="exp-shell" data-view="map" data-sheet="half">
+  <aside class="exp-sidebar" id="exp-sidebar" aria-label="Explore search and results">
+   <div class="exp-sheet-grab" id="exp-sheet-grab" aria-label="Drag to resize places panel">
+    <span class="exp-sheet-bar" aria-hidden="true"></span>
+    <div class="exp-sheet-head-row">
+     <span id="exp-sheet-peek" class="exp-sheet-peek">Nearby places</span>
+     <div class="exp-sheet-btns">
+      <button type="button" id="exp-sheet-toggle" class="exp-sheet-cycle-btn" aria-label="Expand results panel" aria-expanded="false">
+       <span data-icon="chevronUp" data-icon-size="16"></span>
+       <span id="exp-sheet-toggle-label">Expand</span>
+      </button>
+     </div>
+    </div>
+   </div>
    <div class="exp-sidebar-head">
     <div class="exp-title-row">
      <div>
@@ -113,7 +125,10 @@
      <label class="exp-open-check"><input type="checkbox" id="exp-open-now"><span>Open now</span></label>
     </div>
 
-    <p id="exp-status" class="exp-status" role="status" aria-live="polite">Initializing RAVY Explore…</p>
+    <div class="exp-status-row">
+     <p id="exp-status" class="exp-status" role="status" aria-live="polite">Initializing RAVY Explore…</p>
+     <button type="button" id="exp-filters-btn" class="exp-filters-btn" aria-expanded="false" aria-controls="exp-filters-row"><span data-icon="sliders" data-icon-size="14"></span><span>Filters</span></button>
+    </div>
    </div>
 
    <div class="exp-sidebar-body">
