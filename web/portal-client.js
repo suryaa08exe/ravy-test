@@ -819,6 +819,294 @@ async function createClient(mode) {
     }
   };
 
+  // --- Student Review System ---
+  const safeIdPart = (s) => sanitizeStr(String(s || ''), 60).replace(/[^a-zA-Z0-9_-]/g, '-');
+  const sanitizeReviewCategories = (cats, hasFood) => {
+    const keys = hasFood
+      ? ['cleanliness', 'safety', 'staff', 'facilities', 'location', 'value', 'food']
+      : ['cleanliness', 'safety', 'staff', 'facilities', 'location', 'value'];
+    const out = {};
+    let sum = 0;
+    let count = 0;
+    for (const k of keys) {
+      const n = Math.round(Number(cats?.[k]));
+      if (!Number.isFinite(n) || n < 1 || n > 5) {
+        throw new Error(`Please give a 1–5 star rating for ${k}.`);
+      }
+      out[k] = n;
+      sum += n;
+      count += 1;
+    }
+    return { categoryRatings: out, overallRating: Math.round((sum / count) * 10) / 10 };
+  };
+
+  const getReviewEligibility = async (propertyId) => {
+    const u = requiredUser();
+    const cleanProp = sanitizeStr(propertyId, 128);
+    if (!cleanProp) return { signedIn: true, verifiedBookings: [], existingReview: null };
+    try {
+      const [bkSnap, rvSnap, voteSnap] = await Promise.all([
+        f.getDocs(f.query(
+          f.collection(firestore, 'bookingRequests'),
+          f.where('studentId', '==', u.uid),
+          f.limit(50)
+        )).catch(() => ({ docs: [] })),
+        f.getDocs(f.query(
+          f.collection(firestore, 'reviews'),
+          f.where('studentId', '==', u.uid),
+          f.limit(100)
+        )).catch(() => ({ docs: [] })),
+        f.getDocs(f.query(
+          f.collection(firestore, 'reviewVotes'),
+          f.where('voterId', '==', u.uid),
+          f.limit(200)
+        )).catch(() => ({ docs: [] })),
+      ]);
+      const verifiedBookings = bkSnap.docs
+        .map(docRow)
+        .filter((b) => (b.listingId === cleanProp || b.listingId === `owner-${cleanProp}`) && ['confirmed', 'completed'].includes(b.status));
+      const existingReview = rvSnap.docs
+        .map(docRow)
+        .find((r) => r.propertyId === cleanProp) || null;
+      const votedReviewIds = new Set(voteSnap.docs.map((d) => d.data()?.reviewId).filter(Boolean));
+      return { signedIn: true, verifiedBookings, existingReview, votedReviewIds };
+    } catch {
+      return { signedIn: true, verifiedBookings: [], existingReview: null, votedReviewIds: new Set() };
+    }
+  };
+
+  const uploadReviewPhoto = async (reviewId, file) => {
+    const u = requiredUser();
+    if (!file) throw new Error('Select an image file first.');
+    const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+    const ext = extMap[file.type];
+    if (!ext) throw new Error('Only JPG, PNG, or WebP images are supported.');
+    if (file.size <= 0 || file.size > 3 * 1024 * 1024) throw new Error('Review photo must be under 3 MB.');
+    const storageAPI = await loadStorageSdk();
+    const storage = storageAPI.getStorage(app);
+    const filename = `rv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+    const photoPath = `${u.uid}/${reviewId}/${filename}`;
+    await storageAPI.uploadBytes(storageAPI.ref(storage, `ravy-review-photos/${photoPath}`), file, { contentType: file.type });
+    return { photoPath, name: file.name };
+  };
+
+  const getReviewPhotoBlobUrl = async (photoPath) => {
+    if (!photoPath || typeof photoPath !== 'string' || photoPath.includes('..')) return '';
+    const storageAPI = await loadStorageSdk();
+    const storage = storageAPI.getStorage(app);
+    const blob = await storageAPI.getBlob(storageAPI.ref(storage, `ravy-review-photos/${photoPath}`));
+    return URL.createObjectURL(blob);
+  };
+
+  const submitStudentReview = async (input = {}) => {
+    const u = requiredUser();
+    const propertyId = sanitizeStr(input.propertyId || '', 128);
+    if (!propertyId) throw new Error('Missing property reference.');
+    const listingDocId = sanitizeStr(input.listingDocId || '', 128);
+    const listingTitle = sanitizeStr(input.listingTitle || 'Property', 160);
+    const reviewTitle = sanitizeStr(input.reviewTitle || '', 120);
+    const reviewText = sanitizeStr(input.reviewText || '', 2000);
+    if (reviewTitle.length < 3) throw new Error('Please add a review title (at least 3 characters).');
+    if (reviewText.length < 20) throw new Error('Please write at least 20 characters about your experience.');
+    const hasFoodRating = Boolean(input.hasFoodRating);
+    const { categoryRatings, overallRating } = sanitizeReviewCategories(input.categoryRatings, hasFoodRating);
+    const stayPeriod = sanitizeStr(input.stayPeriod || '', 80);
+    const safePropPart = safeIdPart(propertyId).slice(0, 56);
+    const reviewId = sanitizeStr(input.reviewId || `${u.uid.slice(0, 28)}__${safePropPart}`, 128);
+    const photoPaths = Array.isArray(input.photoPaths)
+      ? input.photoPaths.filter((p) => typeof p === 'string' && p.startsWith(`${u.uid}/${reviewId}/`)).slice(0, 3)
+      : [];
+
+    const path = `reviews/${reviewId}`;
+    try {
+      const ref = f.doc(firestore, 'reviews', reviewId);
+      const existing = await f.getDoc(ref);
+      if (existing.exists()) {
+        const cur = existing.data();
+        if (cur.studentId !== u.uid) throw new Error('You cannot modify another student\'s review.');
+        if (cur.moderationStatus !== 'published') throw new Error('This review is currently moderated and cannot be edited.');
+        await f.updateDoc(ref, {
+          stayPeriod,
+          hasFoodRating,
+          categoryRatings,
+          overallRating,
+          reviewTitle,
+          reviewText,
+          photoPaths,
+          updatedAt: f.serverTimestamp(),
+        });
+        return docRow(await f.getDoc(ref));
+      }
+
+      // Check real booking eligibility (rules also verify server-side!)
+      let verificationStatus = 'unverified';
+      let bookingId = '';
+      if (input.bookingId) {
+        const bkSnap = await f.getDoc(f.doc(firestore, 'bookingRequests', input.bookingId)).catch(() => null);
+        if (bkSnap?.exists()) {
+          const bk = bkSnap.data();
+          if (bk.studentId === u.uid && (bk.listingId === propertyId || bk.listingId === `owner-${propertyId}`) && ['confirmed', 'completed'].includes(bk.status)) {
+            verificationStatus = 'verified_stay';
+            bookingId = bkSnap.id;
+          }
+        }
+      }
+
+      const rawDisplay = sanitizeStr(input.studentDisplayName || u.displayName || (u.email ? u.email.split('@')[0] : 'Student'), 60) || 'Student';
+      const payload = {
+        reviewId,
+        propertyId,
+        listingDocId,
+        listingTitle,
+        listingCategory: sanitizeStr(input.listingCategory || '', 60),
+        ownerId: '',
+        studentId: u.uid,
+        studentDisplayName: rawDisplay,
+        studentInitials: sanitizeStr(input.studentInitials || rawDisplay[0] || 'S', 4).toUpperCase(),
+        bookingId,
+        stayPeriod,
+        hasFoodRating,
+        categoryRatings,
+        overallRating,
+        reviewTitle,
+        reviewText,
+        photoPaths,
+        photoURLs: [],
+        verificationStatus,
+        moderationStatus: 'published',
+        moderationReason: '',
+        moderationHistory: [],
+        helpfulCount: 0,
+        ownerResponse: null,
+        reportCount: 0,
+        createdAt: f.serverTimestamp(),
+        updatedAt: f.serverTimestamp(),
+      };
+      await f.setDoc(ref, payload);
+      return docRow(await f.getDoc(ref)) || { id: reviewId, ...payload, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  };
+
+  const toggleReviewHelpful = async (reviewId) => {
+    const u = requiredUser();
+    const cleanId = sanitizeStr(reviewId, 128);
+    if (!cleanId) throw new Error('Invalid review ID.');
+    const voteId = `${cleanId}__${u.uid}`;
+    const revRef = f.doc(firestore, 'reviews', cleanId);
+    const voteRef = f.doc(firestore, 'reviewVotes', voteId);
+    try {
+      const [revSnap, voteSnap] = await Promise.all([f.getDoc(revRef), f.getDoc(voteRef)]);
+      if (!revSnap.exists()) throw new Error('Review not found.');
+      const curCount = Math.max(0, Number(revSnap.data()?.helpfulCount) || 0);
+      const removing = voteSnap.exists();
+      const nextCount = removing ? Math.max(0, curCount - 1) : curCount + 1;
+      if (typeof f.writeBatch === 'function') {
+        const batch = f.writeBatch(firestore);
+        if (removing) batch.delete(voteRef);
+        else batch.set(voteRef, { reviewId: cleanId, voterId: u.uid, createdAt: f.serverTimestamp() });
+        batch.update(revRef, { helpfulCount: nextCount });
+        await batch.commit();
+      } else {
+        if (removing) await f.deleteDoc(voteRef);
+        else await f.setDoc(voteRef, { reviewId: cleanId, voterId: u.uid, createdAt: f.serverTimestamp() });
+        await f.updateDoc(revRef, { helpfulCount: nextCount });
+      }
+      return { voted: !removing, helpfulCount: nextCount };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, `reviews/${cleanId}`);
+    }
+  };
+
+  const createReviewReport = async (input = {}) => {
+    const u = requiredUser();
+    const id = crypto.randomUUID();
+    const reason = sanitizeStr(input.reason || '', 120);
+    const reviewId = sanitizeStr(input.reviewId || '', 128);
+    const propertyId = sanitizeStr(input.propertyId || '', 128);
+    if (!reviewId || !propertyId) throw new Error('Missing review reference.');
+    if (reason.length < 2) throw new Error('Please choose a reason for reporting this review.');
+    const payload = {
+      reviewId,
+      propertyId,
+      listingTitle: sanitizeStr(input.listingTitle || 'Listing', 160),
+      reporterId: u.uid,
+      reporterEmail: sanitizeStr(u.email || '', 254),
+      reason,
+      details: sanitizeStr(input.details || '', 1500),
+      status: 'open',
+      resolutionNote: '',
+      resolvedBy: '',
+    };
+    try {
+      await f.setDoc(f.doc(firestore, 'reviewReports', id), {
+        ...payload,
+        createdAt: f.serverTimestamp(),
+        updatedAt: f.serverTimestamp(),
+      });
+      return { id, ...payload, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.CREATE, `reviewReports/${id}`);
+    }
+  };
+
+  const listOwnerPropertyReviews = async (listingIds = []) => {
+    requiredUser();
+    const ids = [...new Set((Array.isArray(listingIds) ? listingIds : []).map((x) => sanitizeStr(x, 128)).filter(Boolean))].slice(0, 20);
+    if (!ids.length) return [];
+    try {
+      const snaps = await Promise.all(ids.map((pid) =>
+        f.getDocs(f.query(
+          f.collection(firestore, 'reviews'),
+          f.where('propertyId', '==', pid),
+          f.where('moderationStatus', '==', 'published'),
+          f.limit(100)
+        )).catch(() => ({ docs: [] }))
+      ));
+      const seen = new Set();
+      const rows = [];
+      for (const s of snaps) {
+        for (const d of s.docs) {
+          if (!seen.has(d.id)) {
+            seen.add(d.id);
+            rows.push(docRow(d));
+          }
+        }
+      }
+      return rows.sort(sortByTimeDesc('createdAt'));
+    } catch {
+      return [];
+    }
+  };
+
+  const postOwnerReviewResponse = async (reviewId, { text, authorLabel = 'Property Owner' }) => {
+    const u = requiredUser();
+    const cleanId = sanitizeStr(reviewId, 128);
+    const body = sanitizeStr(text || '', 1200);
+    if (!cleanId) throw new Error('Invalid review ID.');
+    if (body.length < 2) throw new Error('Write a short response before publishing.');
+    const path = `reviews/${cleanId}`;
+    try {
+      const ref = f.doc(firestore, 'reviews', cleanId);
+      const snap = await f.getDoc(ref);
+      if (!snap.exists()) throw new Error('Review not found.');
+      const cur = snap.data()?.ownerResponse;
+      const resp = {
+        text: body,
+        ownerId: u.uid,
+        authorLabel: sanitizeStr(authorLabel || 'Property Owner', 80),
+        createdAt: cur?.createdAt || new Date().toISOString(),
+        updatedAt: f.serverTimestamp(),
+      };
+      await f.updateDoc(ref, { ownerResponse: resp, updatedAt: f.serverTimestamp() });
+      return docRow(await f.getDoc(ref));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
+
   const uploadStudentAvatar = async (file) => {
     const u = requiredUser();
     if (!file) throw new Error('Select an image file first.');
@@ -1172,7 +1460,7 @@ async function createClient(mode) {
 
   const adminOverviewStats = async () => {
     requiredUser();
-    const [applications, listings, publicListings, users, ownerEnquiries, studentEnquiries, bookings, reports] = await Promise.all([
+    const [applications, listings, publicListings, users, ownerEnquiries, studentEnquiries, bookings, reports, reviewRows, reviewReportRows] = await Promise.all([
       safeGetDocs('ownerApplications', 250),
       safeGetDocs('ravy_listings', 250),
       safeGetDocs('ravy_public_listings', 250),
@@ -1181,6 +1469,8 @@ async function createClient(mode) {
       safeGetDocs('enquiries', 250),
       safeGetDocs('bookingRequests', 250),
       safeGetDocs('reports', 250),
+      safeGetDocs('reviews', 250),
+      safeGetDocs('reviewReports', 250),
     ]);
     const students = users.filter(u => u.role === 'student');
     return {
@@ -1196,6 +1486,8 @@ async function createClient(mode) {
       activeBookings: bookings.filter(b => ['pending', 'contacted', 'visit_scheduled'].includes(b.status)).length,
       confirmedBookings: bookings.filter(b => ['confirmed', 'completed'].includes(b.status)).length,
       openReports: reports.filter(r => ['open', 'reviewing'].includes(r.status)).length,
+      totalReviews: reviewRows.length,
+      openReviewReports: reviewReportRows.filter(r => ['open', 'reviewing'].includes(r.status)).length,
     };
   };
 
@@ -1256,6 +1548,20 @@ async function createClient(mode) {
       if (status) rows = rows.filter(r => r.status === status);
       if (qTerm) {
         rows = rows.filter(r => [r.listingTitle, r.reason, r.details, r.reporterEmail].join(' ').toLowerCase().includes(qTerm));
+      }
+    } else if (kind === 'reviews') {
+      rows = await safeGetDocs('reviews', 250);
+      rows.sort(sortByTimeDesc('createdAt'));
+      if (status) rows = rows.filter(r => r.moderationStatus === status);
+      if (qTerm) {
+        rows = rows.filter(r => [r.listingTitle, r.propertyId, r.reviewTitle, r.reviewText, r.studentDisplayName, r.verificationStatus].join(' ').toLowerCase().includes(qTerm));
+      }
+    } else if (kind === 'reviewReports') {
+      rows = await safeGetDocs('reviewReports', 200);
+      rows.sort(sortByTimeDesc('createdAt'));
+      if (status) rows = rows.filter(r => r.status === status);
+      if (qTerm) {
+        rows = rows.filter(r => [r.listingTitle, r.reviewId, r.reason, r.details, r.reporterEmail].join(' ').toLowerCase().includes(qTerm));
       }
     } else if (kind === 'auditLogs') {
       rows = await safeGetDocs('adminAuditLogs', 200);
@@ -1496,6 +1802,60 @@ async function createClient(mode) {
     }
   };
 
+  const adminModerateReview = async (reviewId, { moderationStatus, moderationReason = '' }) => {
+    const u = requiredUser();
+    const allowed = ['published', 'hidden', 'removed'];
+    if (!allowed.includes(moderationStatus)) throw new Error('Invalid moderation status.');
+    const path = `reviews/${reviewId}`;
+    try {
+      const ref = f.doc(firestore, 'reviews', reviewId);
+      const snap = await f.getDoc(ref);
+      if (!snap.exists()) throw new Error('Review not found.');
+      const cur = snap.data();
+      const history = Array.isArray(cur.moderationHistory) ? [...cur.moderationHistory] : [];
+      history.push({
+        status: moderationStatus,
+        by: u.email || u.uid,
+        note: sanitizeStr(moderationReason, 500),
+        at: new Date().toISOString(),
+      });
+      await f.updateDoc(ref, {
+        moderationStatus,
+        moderationReason: sanitizeStr(moderationReason, 1000),
+        moderationHistory: history.slice(-40),
+        updatedAt: f.serverTimestamp(),
+      });
+      await recordAuditLog({
+        targetType: 'review',
+        targetId: reviewId,
+        action: `review_${moderationStatus}`,
+        note: moderationReason,
+      });
+      return docRow(await f.getDoc(ref));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
+  const adminResolveReviewReport = async (id, { status, resolutionNote = '' }) => {
+    const u = requiredUser();
+    const allowed = ['open', 'reviewing', 'resolved', 'dismissed'];
+    if (!allowed.includes(status)) throw new Error('Invalid report status.');
+    const path = `reviewReports/${id}`;
+    try {
+      await f.updateDoc(f.doc(firestore, 'reviewReports', id), {
+        status,
+        resolutionNote: sanitizeStr(resolutionNote, 1000),
+        resolvedBy: u.email || u.uid,
+        updatedAt: f.serverTimestamp(),
+      });
+      await recordAuditLog({ targetType: 'reviewReport', targetId: id, action: status, note: resolutionNote });
+      return docRow(await f.getDoc(f.doc(firestore, 'reviewReports', id)));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
   const listingPhotoURL = async (photoPath) => {
     requiredUser();
     if (!photoPath || typeof photoPath !== 'string' || photoPath.includes('..')) return '';
@@ -1533,6 +1893,12 @@ async function createClient(mode) {
       createBookingRequest,
       createEnquiry,
       createReport,
+      getReviewEligibility,
+      uploadReviewPhoto,
+      getReviewPhotoBlobUrl,
+      submitStudentReview,
+      toggleReviewHelpful,
+      createReviewReport,
       uploadStudentAvatar,
       getStudentAvatarUrl,
     };
@@ -1565,6 +1931,8 @@ async function createClient(mode) {
     uploadListingPhoto,
     listOwnerEnquiries,
     respondOwnerEnquiry,
+    listOwnerPropertyReviews,
+    postOwnerReviewResponse,
     adminOverviewStats,
     adminList,
     getOwnerApplicationById,
@@ -1575,6 +1943,8 @@ async function createClient(mode) {
     adminUpdateEnquiry,
     adminForwardEnquiryToOwner,
     adminResolveReport,
+    adminModerateReview,
+    adminResolveReviewReport,
     listingPhotoURL,
   };
 }

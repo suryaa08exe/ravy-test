@@ -73,3 +73,57 @@ export async function publicListings(){
 }
 export async function approvedPhotoURLs(){return [];}
 
+export async function publicPublishedReviews(propertyId){
+ const cleanId=value(propertyId,128).trim();
+ if(!cleanId)return [];
+ try{
+  const [appAPI,fsAPI]=await Promise.all([
+   import(SDK+'firebase-app.js'),
+   import(SDK+'firebase-firestore-lite.js')
+  ]);
+  const name='ravy-public-read';
+  const app=appAPI.getApps().find(x=>x.name===name)??appAPI.initializeApp(PUBLIC_CONFIG,name);
+  const db=fsAPI.getFirestore(app);
+  const snap=await fsAPI.getDocs(fsAPI.query(
+   fsAPI.collection(db,'reviews'),
+   fsAPI.where('propertyId','==',cleanId),
+   fsAPI.where('moderationStatus','==','published'),
+   fsAPI.limit(250)
+  ));
+  return snap.docs.map(d=>{
+   const raw=d.data()||{};
+   const createdAt=raw.createdAt?.toDate?raw.createdAt.toDate().toISOString():(typeof raw.createdAt==='string'?raw.createdAt:'');
+   const updatedAt=raw.updatedAt?.toDate?raw.updatedAt.toDate().toISOString():(typeof raw.updatedAt==='string'?raw.updatedAt:'');
+   const resp=raw.ownerResponse&&typeof raw.ownerResponse==='object'?{
+    text:value(raw.ownerResponse.text,1200),
+    authorLabel:value(raw.ownerResponse.authorLabel,80)||'Property Owner',
+    updatedAt:raw.ownerResponse.updatedAt?.toDate?raw.ownerResponse.updatedAt.toDate().toISOString():(typeof raw.ownerResponse.updatedAt==='string'?raw.ownerResponse.updatedAt:''),
+   }:null;
+   return {
+    reviewId:d.id,
+    propertyId:value(raw.propertyId,128),
+    listingTitle:value(raw.listingTitle,160),
+    studentId:value(raw.studentId,128),
+    studentDisplayName:value(raw.studentDisplayName,60)||'Student',
+    studentInitials:value(raw.studentInitials,4)||'S',
+    stayPeriod:value(raw.stayPeriod,80),
+    hasFoodRating:Boolean(raw.hasFoodRating),
+    categoryRatings:raw.categoryRatings&&typeof raw.categoryRatings==='object'?raw.categoryRatings:{},
+    overallRating:Number(raw.overallRating)||0,
+    reviewTitle:value(raw.reviewTitle,120),
+    reviewText:value(raw.reviewText,2000),
+    photoPaths:Array.isArray(raw.photoPaths)?raw.photoPaths.slice(0,3).filter(p=>typeof p==='string'):[],
+    verificationStatus:raw.verificationStatus==='verified_stay'?'verified_stay':'unverified',
+    moderationStatus:'published',
+    helpfulCount:Math.max(0,Number(raw.helpfulCount)||0),
+    ownerResponse:resp,
+    createdAt,
+    updatedAt,
+   };
+  }).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+ }catch{
+  return [];
+ }
+}
+
+

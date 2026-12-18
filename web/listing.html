@@ -98,6 +98,45 @@
        <button id="detail-report-btn" type="button" class="plain btn-with-icon"><span data-icon="flag"></span><span>Report this listing</span></button>
       </div>
      </section>
+
+     <section class="listing-section" id="section-reviews" aria-labelledby="rv-heading">
+      <div class="rv-head">
+       <div>
+        <h2 id="rv-heading">Student Reviews &amp; Ratings</h2>
+        <p class="rv-sub">Overall score is the average of submitted category ratings from published RAVY reviews.</p>
+       </div>
+       <button id="rv-write-btn" type="button" class="primary btn-with-icon"><span data-icon="star"></span><span>Write a Review</span></button>
+      </div>
+
+      <div id="rv-summary" class="rv-summary" aria-live="polite"></div>
+      <div id="rv-cat-summary" class="rv-cat-summary" hidden></div>
+
+      <div id="rv-controls" class="rv-controls" hidden>
+       <input id="rv-search" class="rv-search-input" type="search" maxlength="100" placeholder="Search reviews by keyword…" aria-label="Search reviews">
+       <select id="rv-sort" class="rv-select" aria-label="Sort reviews">
+        <option value="recent">Most Recent</option>
+        <option value="highest">Highest Rated</option>
+        <option value="lowest">Lowest Rated</option>
+       </select>
+       <select id="rv-star-filter" class="rv-select" aria-label="Filter by star rating">
+        <option value="0">All ratings</option>
+        <option value="5">5 stars</option>
+        <option value="4">4 stars</option>
+        <option value="3">3 stars</option>
+        <option value="2">2 stars</option>
+        <option value="1">1 star</option>
+       </select>
+       <button id="rv-verified-toggle" type="button" class="rv-verified-toggle" aria-pressed="false"><span data-icon="shieldCheck"></span><span>Verified Stay</span></button>
+      </div>
+
+      <p id="rv-status" class="listing-notice" role="status" hidden></p>
+      <div id="rv-list" class="rv-list"></div>
+
+      <aside class="rv-google-note" aria-label="External reviews note">
+       <span data-icon="info"></span>
+       <p>RAVY ratings are calculated solely from published student reviews submitted on RAVY. External reviews (such as Google Reviews) are never mixed into this property's RAVY score.</p>
+      </aside>
+     </section>
     </div>
 
     <aside class="listing-action-panel" aria-label="Booking and enquiry">
@@ -159,6 +198,78 @@
    <div class="actions">
     <button type="submit" class="primary">Submit report</button>
     <button type="button" class="outline" id="report-cancel">Cancel</button>
+   </div>
+  </form>
+ </dialog>
+
+ <dialog id="review-dialog" class="rv-dialog" aria-labelledby="rv-dialog-title">
+  <h2 id="rv-dialog-title">Write a Review</h2>
+  <p class="rv-form-guide">Share what you liked, what could be improved and what other students should know.</p>
+  <form id="review-form" class="listing-req-form" method="post">
+   <div id="rv-booking-wrap" hidden>
+    <label>Link a confirmed stay (earns Verified Stay badge)
+     <select id="rv-booking-select"></select>
+    </label>
+   </div>
+
+   <fieldset class="portal-fieldset">
+    <legend>Rate each category (1 to 5 stars)</legend>
+    <div id="rv-cat-inputs" class="rv-cat-inputs"></div>
+   </fieldset>
+
+   <div id="rv-overall-calc" class="rv-overall-calc">
+    <span>Calculated overall rating</span>
+    <strong id="rv-overall-value" class="tabular">Select categories above</strong>
+   </div>
+
+   <label>Stay duration / visit period
+    <select id="rv-stay-period"></select>
+   </label>
+
+   <label>Review title
+    <input id="rv-title-input" type="text" minlength="3" maxlength="120" required placeholder="e.g. Clean rooms, helpful warden, great Wi-Fi">
+   </label>
+
+   <label>Your written experience
+    <textarea id="rv-text-input" rows="4" minlength="20" maxlength="2000" required placeholder="Describe cleanliness, safety, staff, facilities, location, value for money, and food if included…"></textarea>
+    <span id="rv-char-count" class="rv-char-count">0 / 2000</span>
+   </label>
+
+   <div id="rv-photo-wrap">
+    <label>Optional photos (up to 3 · JPG, PNG, or WebP · max 3 MB each)
+     <input id="rv-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+    </label>
+    <div class="actions">
+     <button id="rv-photo-upload" type="button" class="outline btn-with-icon"><span data-icon="camera"></span><span>Attach selected photos</span></button>
+    </div>
+    <div id="rv-photo-list" class="rv-photo-preview-row"></div>
+   </div>
+
+   <div id="rv-preview-box" class="rv-preview-box" hidden></div>
+   <p id="rv-form-status" class="listing-notice" role="status" hidden></p>
+
+   <div class="actions">
+    <button id="rv-preview-btn" type="button" class="outline btn-with-icon"><span data-icon="eye"></span><span>Preview</span></button>
+    <button id="rv-submit-btn" type="submit" class="primary">Publish review</button>
+    <button id="rv-cancel-btn" type="button" class="outline">Cancel</button>
+   </div>
+  </form>
+ </dialog>
+
+ <dialog id="review-report-dialog" aria-labelledby="rv-report-title">
+  <h2 id="rv-report-title">Report this review</h2>
+  <p class="owner-form-note">Flag reviews that look fake, abusive, contain personal info, or break RAVY guidelines. Our team checks every report.</p>
+  <form id="review-report-form" class="listing-req-form" method="post">
+   <label>Reason
+    <select id="rv-report-reason" required></select>
+   </label>
+   <label>Additional details (optional)
+    <textarea id="rv-report-details" maxlength="1200" placeholder="Explain what looks wrong or violates guidelines…"></textarea>
+   </label>
+   <p id="rv-report-status" class="listing-notice" role="status" hidden></p>
+   <div class="actions">
+    <button type="submit" class="primary">Submit report</button>
+    <button type="button" class="outline" id="rv-report-cancel">Cancel</button>
    </div>
   </form>
  </dialog>

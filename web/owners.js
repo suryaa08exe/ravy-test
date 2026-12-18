@@ -1,5 +1,6 @@
 import { client } from './portal-client.js';
 import { hydrateIcons, iconHTML, AMENITY_CATALOG } from './icons.js';
+import { REVIEW_CATEGORIES, privacySafeName, starsHTML, formatReviewDate } from './reviews-core.js';
 
 const $ = (id) => document.getElementById(id);
 hydrateIcons();
@@ -56,6 +57,7 @@ let currentStep = 1;
 let uploadedDocPaths = [];
 let ownerListings = [];
 let ownerEnquiries = [];
+let ownerReviews = [];
 let editingPhotoPaths = [];
 let activeOwnerTab = 'overview';
 
@@ -185,6 +187,7 @@ function updateStats() {
   $('an-enq-total').textContent = String(ownerEnquiries.length);
   $('an-enq-avail').textContent = String(ownerEnquiries.filter(e => e.status === 'available').length);
   $('an-enq-closed').textContent = String(ownerEnquiries.filter(e => e.status === 'closed').length);
+  $('an-reviews').textContent = String(ownerReviews.length);
 }
 
 // --- 5-step Application ---
@@ -614,6 +617,104 @@ function renderOwnerEnquiries() {
   }));
 }
 
+function setOwnRvStatus(message = '', kind = 'info') {
+  const node = $('own-rv-status');
+  if (!node) return;
+  node.textContent = message;
+  node.dataset.kind = kind;
+  node.hidden = !message;
+}
+
+function renderOwnerReviews() {
+  const box = $('owner-reviews-list');
+  if (!box) return;
+  if (!ownerListings.length) {
+    box.replaceChildren(make('p', 'Create and publish a listing first to receive student reviews.', 'portal-help'));
+    return;
+  }
+  if (!ownerReviews.length) {
+    box.replaceChildren(make('p', 'No published student reviews for your properties yet.', 'portal-help'));
+    return;
+  }
+  const catMap = Object.fromEntries(REVIEW_CATEGORIES.map((c) => [c.key, c.label]));
+  box.replaceChildren(...ownerReviews.map((rev) => {
+    const card = make('article', undefined, 'portal-list-card');
+    const head = make('div', undefined, 'portal-card-header');
+    const left = make('div');
+    const meta = [rev.listingTitle || 'Property', privacySafeName(rev.studentDisplayName), formatReviewDate(rev.createdAt)].filter(Boolean).join(' · ');
+    left.append(
+      make('p', meta, 'eyebrow'),
+      make('h3', rev.reviewTitle || 'Student review')
+    );
+    const pill = make('span', rev.verificationStatus === 'verified_stay' ? 'Verified Stay' : 'Student review', 'portal-pill');
+    if (rev.verificationStatus === 'verified_stay') pill.dataset.state = 'approved';
+    head.append(left, pill);
+    card.append(head);
+
+    const scoreRow = make('div', undefined, 'rv-card-rating');
+    const stars = make('span', undefined, 'rv-stars-row');
+    stars.innerHTML = starsHTML(rev.overallRating, 14);
+    const scoreTxt = make('span', `${Number(rev.overallRating || 0).toFixed(1)} / 5`, 'tabular');
+    scoreRow.append(stars, scoreTxt);
+    card.append(scoreRow);
+
+    if (rev.stayPeriod) card.append(make('p', 'Stay period: ' + rev.stayPeriod, 'portal-help'));
+    card.append(make('p', rev.reviewText || '', 'rv-card-body'));
+
+    if (rev.categoryRatings && typeof rev.categoryRatings === 'object') {
+      const chips = make('div', undefined, 'rv-card-cats');
+      for (const [k, v] of Object.entries(rev.categoryRatings)) {
+        if (!catMap[k] || !Number.isFinite(Number(v))) continue;
+        chips.append(make('span', `${catMap[k]} ${Number(v)}/5`, 'rv-card-cat'));
+      }
+      if (chips.childNodes.length) card.append(chips);
+    }
+
+    const form = make('form', undefined, 'portal-form');
+    form.method = 'post';
+    const label = make('label', rev.ownerResponse?.text ? 'Edit your public Owner Response' : 'Post a public Owner Response');
+    const ta = document.createElement('textarea');
+    ta.rows = 2;
+    ta.maxLength = 1200;
+    ta.required = true;
+    ta.placeholder = 'Thank the student or share helpful context about improvements…';
+    ta.value = rev.ownerResponse?.text || '';
+    label.append(ta);
+
+    const actions = make('div', undefined, 'portal-actions');
+    const btn = make('button', rev.ownerResponse?.text ? 'Update response' : 'Publish response', 'primary');
+    btn.type = 'submit';
+    actions.append(btn);
+    form.append(label, actions);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = ta.value.trim();
+      if (body.length < 2) {
+        setOwnRvStatus('Please write a short response before publishing.', 'error');
+        return;
+      }
+      btn.disabled = true;
+      setOwnRvStatus('Publishing owner response…', 'info');
+      try {
+        const authorLabel = currentApp?.businessName || 'Property Owner';
+        const updated = await db.postOwnerReviewResponse(rev.id, { text: body, authorLabel });
+        if (updated) {
+          ownerReviews = ownerReviews.map((x) => (x.id === rev.id ? updated : x));
+        }
+        renderOwnerReviews();
+        setOwnRvStatus('Your public Owner Response has been published.', 'success');
+      } catch (err) {
+        setOwnRvStatus(err?.message || 'Could not publish response right now.', 'error');
+        btn.disabled = false;
+      }
+    });
+
+    card.append(form);
+    return card;
+  }));
+}
+
 async function openDashboard(signedInUser) {
   user = signedInUser;
   show('portal-dashboard');
@@ -627,10 +728,12 @@ async function openDashboard(signedInUser) {
     ]);
     ownerListings = listRows || [];
     ownerEnquiries = enqRows || [];
+    ownerReviews = await db.listOwnerPropertyReviews(ownerListings.map((l) => l.id)).catch(() => []);
     applyApplicationToForm(app);
     clearListingForm();
     renderOwnerListings();
     renderOwnerEnquiries();
+    renderOwnerReviews();
     updateStats();
     switchOwnerTab(app?.status === 'approved' ? 'overview' : 'application');
     setStatus('');
@@ -772,6 +875,14 @@ $('own-enq-refresh').addEventListener('click', async () => {
   renderOwnerEnquiries();
 });
 
+$('own-rv-refresh').addEventListener('click', async () => {
+  setOwnRvStatus('Refreshing reviews…', 'info');
+  ownerReviews = await db.listOwnerPropertyReviews(ownerListings.map((l) => l.id)).catch(() => []);
+  updateStats();
+  renderOwnerReviews();
+  setOwnRvStatus('');
+});
+
 $('app-doc-upload').addEventListener('click', async () => {
   const file = $('app-doc-input').files?.[0];
   const note = $('app-doc-status');
@@ -849,7 +960,7 @@ $('owner-google-auth').addEventListener('click', async () => {
 $('portal-sign-out').addEventListener('click', async () => {
   if (!db) return;
   await db.signout().catch(() => {});
-  user = undefined; currentApp = null; ownerListings = []; ownerEnquiries = [];
+  user = undefined; currentApp = null; ownerListings = []; ownerEnquiries = []; ownerReviews = [];
   setAuthMode('signin');
   setStatus('You have signed out.');
 });

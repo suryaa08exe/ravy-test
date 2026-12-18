@@ -62,6 +62,15 @@ service firebase.storage {
       allow delete: if owner(uid) && detached(id,uid,uid + '/' + id + '/' + filename);
       allow list, update: if false;
     }
+    match /ravy-review-photos/{uid}/{reviewId}/{filename} {
+      allow get: if true;
+      allow create: if resource == null && owner(uid) &&
+        filename.matches('^[0-9A-Za-z_-]{1,80}[.](jpg|jpeg|png|webp)$') &&
+        request.resource.size > 0 && request.resource.size <= 3 * 1024 * 1024 &&
+        request.resource.contentType.matches('^image/(jpeg|png|webp)$');
+      allow delete: if owner(uid) || admin();
+      allow list, update: if false;
+    }
     match /{path=**} {
       allow read, write: if false;
     }

@@ -100,12 +100,17 @@
 .admin-state[data-status="approved"], .admin-state[data-status="contacted"],
 .admin-state[data-status="confirmed"], .admin-state[data-status="completed"],
 .admin-state[data-status="booked"], .admin-state[data-status="resolved"],
-.admin-state[data-status="available"] {
+.admin-state[data-status="available"], .admin-state[data-status="published"],
+.admin-state[data-status="verified_stay"] {
   color: var(--ok-ink); border-color: var(--ok-border); background: var(--ok-bg);
+}
+.admin-state[data-status="hidden"] {
+  color: var(--warn-ink); border-color: var(--warn-border); background: var(--warn-bg);
 }
 .admin-state[data-status="rejected"], .admin-state[data-status="suspended"],
 .admin-state[data-status="draft"], .admin-state[data-status="cancelled"],
-.admin-state[data-status="dismissed"], .admin-state[data-status="not_converted"] {
+.admin-state[data-status="dismissed"], .admin-state[data-status="not_converted"],
+.admin-state[data-status="removed"] {
   color: var(--bad-ink); border-color: var(--bad-border); background: var(--bad-bg);
 }
 

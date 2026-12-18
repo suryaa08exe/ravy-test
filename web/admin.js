@@ -42,6 +42,11 @@ const labels = {
   limited: 'Limited availability',
   unavailable: 'Unavailable',
   ask: 'Ask for availability',
+  published: 'Published',
+  hidden: 'Hidden',
+  removed: 'Removed',
+  verified_stay: 'Verified Stay',
+  unverified: 'Unverified',
 };
 
 const views = {
@@ -84,6 +89,18 @@ const views = {
   reports: {
     kicker: 'TRUST & SAFETY',
     title: 'Reports & complaints',
+    search: 'Listing, reason or reporter email',
+    states: ['open', 'reviewing', 'resolved', 'dismissed'],
+  },
+  reviews: {
+    kicker: 'REVIEW MODERATION',
+    title: 'Student reviews',
+    search: 'Property, review title or text',
+    states: ['published', 'hidden', 'removed'],
+  },
+  reviewReports: {
+    kicker: 'REVIEW SAFETY',
+    title: 'Reported reviews',
     search: 'Listing, reason or reporter email',
     states: ['open', 'reviewing', 'resolved', 'dismissed'],
   },
@@ -235,12 +252,18 @@ function populateDecisionOptions(kind) {
       ['not_converted', 'Not Converted'],
       ['closed', 'Closed'],
     ];
-  } else if (kind === 'report') {
+  } else if (kind === 'report' || kind === 'reviewReport') {
     options = [
       ['open', 'Open'],
       ['reviewing', 'Reviewing'],
       ['resolved', 'Resolved'],
       ['dismissed', 'Dismissed'],
+    ];
+  } else if (kind === 'review') {
+    options = [
+      ['published', 'Published (visible)'],
+      ['hidden', 'Hide review'],
+      ['removed', 'Remove review'],
     ];
   } else {
     options = [
@@ -257,7 +280,7 @@ function populateDecisionOptions(kind) {
 function refreshDetailForm() {
   const kind = currentReview?.kind || '';
   const approves = (kind === 'application' || kind === 'listing') && ui.decision.value === 'approved';
-  ui.note.required = ['rejected', 'changes_requested', 'more_info_required', 'suspended'].includes(ui.decision.value);
+  ui.note.required = ['rejected', 'changes_requested', 'more_info_required', 'suspended', 'hidden', 'removed'].includes(ui.decision.value);
   ui.checkLabel.hidden = !approves;
   ui.check.required = approves;
   if (!approves) ui.check.checked = false;
@@ -485,6 +508,41 @@ function reportCard(row) {
   return el;
 }
 
+function reviewCard(row) {
+  const el = tag('article', null, 'admin-result');
+  const content = tag('div');
+  const head = tag('div', null, 'admin-actions');
+  head.append(badge(row.moderationStatus || 'published'), badge(row.verificationStatus || 'unverified'));
+  content.append(
+    head,
+    tag('h3', `${Number(row.overallRating || 0).toFixed(1)}★ · ${row.reviewTitle || 'Review'}`),
+    tag('p', [row.listingTitle || row.propertyId, row.studentDisplayName || 'Student', formatDate(row.createdAt)].filter(Boolean).join(' · '), 'admin-meta')
+  );
+  if (row.reviewText) content.append(tag('p', row.reviewText, 'admin-copy'));
+  if (row.ownerResponse?.text) content.append(tag('p', 'Owner response: ' + row.ownerResponse.text, 'admin-inline-note'));
+  const actions = tag('div', null, 'admin-actions');
+  const btn = control('Moderate review', () => openReviewDetail(row, btn));
+  actions.append(btn);
+  el.append(content, actions);
+  return el;
+}
+
+function reviewReportCard(row) {
+  const el = tag('article', null, 'admin-result');
+  const content = tag('div');
+  content.append(
+    badge(row.status || 'open'),
+    tag('h3', row.listingTitle || 'Reported review'),
+    tag('p', [row.reason, row.reporterEmail, formatDate(row.createdAt)].filter(Boolean).join(' · '), 'admin-meta')
+  );
+  if (row.details) content.append(tag('p', row.details, 'admin-copy'));
+  const actions = tag('div', null, 'admin-actions');
+  const btn = control('Review report', () => openReviewReportDetail(row, btn));
+  actions.append(btn);
+  el.append(content, actions);
+  return el;
+}
+
 function auditCard(row) {
   const el = tag('article', null, 'admin-result');
   const content = tag('div');
@@ -512,6 +570,8 @@ async function renderAnalyticsView() {
     ['Confirmed bookings', stats.confirmedBookings ?? 0],
     ['Open enquiries', stats.newEnquiries ?? 0],
     ['Open reports', stats.openReports ?? 0],
+    ['Total reviews', stats.totalReviews ?? 0],
+    ['Open review reports', stats.openReviewReports ?? 0],
   ];
   for (const [labelText, val] of cards) {
     const card = tag('article', null, 'admin-analytics-card');
@@ -625,6 +685,98 @@ function openReportDetail(row, caller) {
   if (!ui.detail.open) ui.detail.showModal();
 }
 
+function openReviewDetail(row, caller) {
+  clearDetail();
+  ui.detailEyebrow.textContent = 'STUDENT REVIEW';
+  ui.detailTitle.textContent = row.reviewTitle || 'Review moderation';
+  ui.detail.returnTarget = caller;
+  const statusRow = tag('div', null, 'admin-actions');
+  statusRow.append(badge(row.moderationStatus || 'published'), badge(row.verificationStatus || 'unverified'));
+  ui.detailBody.replaceChildren(statusRow);
+  const catSummary = row.categoryRatings && typeof row.categoryRatings === 'object'
+    ? Object.entries(row.categoryRatings).map(([k, v]) => `${k}: ${v}/5`).join(' · ')
+    : 'Not recorded';
+  facts(ui.detailBody, [
+    ['Property', row.listingTitle || row.propertyId],
+    ['Overall rating', `${Number(row.overallRating || 0).toFixed(1)} / 5`],
+    ['Category scores', catSummary],
+    ['Author (public name)', row.studentDisplayName || 'Student'],
+    ['Stay period', row.stayPeriod || 'Not specified'],
+    ['Helpful votes', String(row.helpfulCount ?? 0)],
+    ['Linked booking ID', row.bookingId || 'None'],
+    ['Submitted', formatDate(row.createdAt)],
+  ]);
+  detailsText(ui.detailBody, 'Review text', row.reviewText);
+  if (row.ownerResponse?.text) {
+    detailsText(ui.detailBody, `Owner response (${row.ownerResponse.authorLabel || 'Owner'})`, row.ownerResponse.text);
+  }
+  if (Array.isArray(row.moderationHistory) && row.moderationHistory.length) {
+    ui.detailBody.append(tag('h3', 'Moderation history'));
+    const histList = tag('div', null, 'admin-doc-list');
+    for (const entry of [...row.moderationHistory].reverse().slice(0, 10)) {
+      const line = tag('div', null, 'admin-doc-item');
+      line.append(badge(entry.status), tag('span', [entry.by, entry.note, formatDate(entry.at)].filter(Boolean).join(' · '), 'admin-muted'));
+      histList.append(line);
+    }
+    ui.detailBody.append(histList);
+  }
+  currentReview = { kind: 'review', row };
+  populateDecisionOptions('review');
+  ui.decision.value = row.moderationStatus || 'published';
+  ui.note.value = row.moderationReason || '';
+  ui.assignedLabel.hidden = true;
+  ui.internalNoteLabel.hidden = true;
+  ui.forwardOwnerBtn.hidden = true;
+  ui.review.hidden = false;
+  refreshDetailForm();
+  if (!ui.detail.open) ui.detail.showModal();
+}
+
+function openReviewReportDetail(row, caller) {
+  clearDetail();
+  ui.detailEyebrow.textContent = 'REVIEW REPORT';
+  ui.detailTitle.textContent = row.listingTitle || 'Reported review';
+  ui.detail.returnTarget = caller;
+  ui.detailBody.replaceChildren(badge(row.status || 'open'));
+  facts(ui.detailBody, [
+    ['Reason', row.reason],
+    ['Reporter email', row.reporterEmail],
+    ['Review ID', row.reviewId],
+    ['Property ID', row.propertyId],
+    ['Reported at', formatDate(row.createdAt)],
+    ['Resolved by', row.resolvedBy],
+  ]);
+  detailsText(ui.detailBody, 'Report details', row.details);
+  if (row.reviewId) {
+    const jump = control('Open reported review', async () => {
+      jump.disabled = true;
+      try {
+        const res = await db.adminList('reviews', { term: '', page: 0, size: 200 });
+        const found = (res.rows || []).find((r) => r.id === row.reviewId);
+        if (found) openReviewDetail(found, caller);
+        else message(ui.detailMessage, 'Could not find that review in the latest 200 reviews.', 'error');
+      } catch {
+        message(ui.detailMessage, 'Could not load the review right now.', 'error');
+      } finally {
+        jump.disabled = false;
+      }
+    });
+    const act = tag('div', null, 'admin-actions');
+    act.append(jump);
+    ui.detailBody.append(act);
+  }
+  currentReview = { kind: 'reviewReport', row };
+  populateDecisionOptions('reviewReport');
+  ui.decision.value = row.status || 'open';
+  ui.note.value = row.resolutionNote || '';
+  ui.assignedLabel.hidden = true;
+  ui.internalNoteLabel.hidden = true;
+  ui.forwardOwnerBtn.hidden = true;
+  ui.review.hidden = false;
+  refreshDetailForm();
+  if (!ui.detail.open) ui.detail.showModal();
+}
+
 async function loadPage(verified = false, keepMessage = false) {
   if (access !== 'allowed') return;
   const generation = ++pageGeneration;
@@ -672,6 +824,8 @@ async function loadPage(verified = false, keepMessage = false) {
       if (requestedView === 'students') return studentCard(row);
       if (requestedView === 'bookings') return bookingCard(row);
       if (requestedView === 'reports') return reportCard(row);
+      if (requestedView === 'reviews') return reviewCard(row);
+      if (requestedView === 'reviewReports') return reviewReportCard(row);
       if (requestedView === 'auditLogs') return auditCard(row);
       return enquiryCard(row, businesses.get(row.listing_id));
     });
@@ -1023,8 +1177,8 @@ ui.review.addEventListener('submit', async (event) => {
   const internalNotes = ui.internalNote.value.trim();
   const assignedTo = ui.assignedInput.value.trim();
   if (!next) return;
-  if (['rejected', 'changes_requested', 'more_info_required', 'suspended'].includes(next) && !note) {
-    message(ui.detailMessage, 'Add a message so the owner knows the reason for this decision.', 'error');
+  if (['rejected', 'changes_requested', 'more_info_required', 'suspended', 'hidden', 'removed'].includes(next) && !note) {
+    message(ui.detailMessage, 'Add a reason note before saving this decision.', 'error');
     ui.note.focus();
     return;
   }
@@ -1043,6 +1197,10 @@ ui.review.addEventListener('submit', async (event) => {
       await db.adminUpdateEnquiry(target.row.id, { status: next, statusNote: note, assignedTo });
     } else if (target.kind === 'report') {
       await db.adminResolveReport(target.row.id, { status: next, resolutionNote: note });
+    } else if (target.kind === 'review') {
+      await db.adminModerateReview(target.row.id, { moderationStatus: next, moderationReason: note });
+    } else if (target.kind === 'reviewReport') {
+      await db.adminResolveReviewReport(target.row.id, { status: next, resolutionNote: note });
     } else {
       await db.adminReviewListing(target.row.id, { status: next, reviewNote: note });
     }

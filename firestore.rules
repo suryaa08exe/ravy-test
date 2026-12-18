@@ -657,6 +657,216 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // --- Student Review System Helpers & Rules ---
+    function isReviewListingOwner(rev) {
+      return verified() && (
+        (rev.get('ownerId', '') != '' && rev.ownerId == request.auth.uid) ||
+        (rev.get('listingDocId', '') != '' &&
+          exists(/databases/$(database)/documents/ravy_listings/$(rev.listingDocId)) &&
+          get(/databases/$(database)/documents/ravy_listings/$(rev.listingDocId)).data.owner_id == request.auth.uid) ||
+        (exists(/databases/$(database)/documents/ravy_listings/$(rev.propertyId)) &&
+          get(/databases/$(database)/documents/ravy_listings/$(rev.propertyId)).data.owner_id == request.auth.uid)
+      );
+    }
+
+    function validStar(v) {
+      return v is int && v >= 1 && v <= 5;
+    }
+
+    function validCategoryRatings(m, hasFood) {
+      return m is map &&
+        m.keys().hasAll(['cleanliness', 'safety', 'staff', 'facilities', 'location', 'value']) &&
+        m.keys().hasOnly(['cleanliness', 'safety', 'staff', 'facilities', 'location', 'value', 'food']) &&
+        validStar(m.cleanliness) &&
+        validStar(m.safety) &&
+        validStar(m.staff) &&
+        validStar(m.facilities) &&
+        validStar(m.location) &&
+        validStar(m.value) &&
+        (!hasFood || ('food' in m && validStar(m.food)));
+    }
+
+    function matchReviewPhoto(path, uid, reviewId) {
+      return path is string &&
+        path.matches('^' + uid + '/' + reviewId + '/[0-9A-Za-z_-]{1,80}[.](jpg|jpeg|png|webp)$');
+    }
+
+    function validReviewPhotos(listVal, uid, reviewId) {
+      return listVal is list && listVal.size() <= 3 &&
+        (listVal.size() < 1 || matchReviewPhoto(listVal[0], uid, reviewId)) &&
+        (listVal.size() < 2 || matchReviewPhoto(listVal[1], uid, reviewId)) &&
+        (listVal.size() < 3 || matchReviewPhoto(listVal[2], uid, reviewId));
+    }
+
+    function hasVerifiedBookingFor(bookingId, propertyId) {
+      return bookingId is string && bookingId != '' &&
+        exists(/databases/$(database)/documents/bookingRequests/$(bookingId)) &&
+        get(/databases/$(database)/documents/bookingRequests/$(bookingId)).data.studentId == request.auth.uid &&
+        (get(/databases/$(database)/documents/bookingRequests/$(bookingId)).data.listingId == propertyId ||
+         get(/databases/$(database)/documents/bookingRequests/$(bookingId)).data.listingId == 'owner-' + propertyId) &&
+        get(/databases/$(database)/documents/bookingRequests/$(bookingId)).data.status in ['confirmed', 'completed'];
+    }
+
+    function reviewCreateShape(d, reviewId) {
+      let hasFood = d.get('hasFoodRating', false) == true;
+      return d.keys().hasAll([
+          'reviewId', 'propertyId', 'listingTitle', 'studentId', 'studentDisplayName',
+          'overallRating', 'categoryRatings', 'reviewTitle', 'reviewText',
+          'verificationStatus', 'moderationStatus', 'helpfulCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        d.keys().hasOnly([
+          'reviewId', 'propertyId', 'listingDocId', 'listingTitle', 'listingCategory',
+          'ownerId', 'studentId', 'studentDisplayName', 'studentInitials',
+          'bookingId', 'stayPeriod', 'hasFoodRating', 'categoryRatings', 'overallRating',
+          'reviewTitle', 'reviewText', 'photoPaths', 'photoURLs',
+          'verificationStatus', 'moderationStatus', 'moderationReason', 'moderationHistory',
+          'helpfulCount', 'ownerResponse', 'reportCount', 'createdAt', 'updatedAt'
+        ]) &&
+        d.reviewId == reviewId &&
+        d.studentId == request.auth.uid &&
+        text(d.propertyId, 1, 128) &&
+        (!('listingDocId' in d) || text(d.listingDocId, 0, 128)) &&
+        text(d.listingTitle, 1, 160) &&
+        (!('listingCategory' in d) || text(d.listingCategory, 0, 60)) &&
+        (!('ownerId' in d) || text(d.ownerId, 0, 128)) &&
+        text(d.studentDisplayName, 1, 60) &&
+        (!('studentInitials' in d) || text(d.studentInitials, 1, 4)) &&
+        (!('stayPeriod' in d) || text(d.stayPeriod, 0, 80)) &&
+        (!('hasFoodRating' in d) || d.hasFoodRating is bool) &&
+        validCategoryRatings(d.categoryRatings, hasFood) &&
+        d.overallRating is number && d.overallRating >= 1 && d.overallRating <= 5 &&
+        text(d.reviewTitle, 3, 120) &&
+        text(d.reviewText, 20, 2000) &&
+        (!('photoPaths' in d) || validReviewPhotos(d.photoPaths, request.auth.uid, reviewId)) &&
+        (!('photoURLs' in d) || (d.photoURLs is list && d.photoURLs.size() == 0)) &&
+        (
+          (d.verificationStatus == 'unverified') ||
+          (d.verificationStatus == 'verified_stay' &&
+            ('bookingId' in d) && hasVerifiedBookingFor(d.bookingId, d.propertyId))
+        ) &&
+        d.moderationStatus == 'published' &&
+        (!('moderationReason' in d) || d.moderationReason == '') &&
+        (!('moderationHistory' in d) || (d.moderationHistory is list && d.moderationHistory.size() <= 40)) &&
+        d.helpfulCount == 0 &&
+        (!('reportCount' in d) || d.reportCount == 0) &&
+        (!('ownerResponse' in d) || d.ownerResponse == null) &&
+        d.createdAt == request.time &&
+        d.updatedAt == request.time;
+    }
+
+    function validOwnerResponse(resp, uid) {
+      return resp is map &&
+        resp.keys().hasAll(['text', 'ownerId', 'authorLabel', 'updatedAt']) &&
+        resp.keys().hasOnly(['text', 'ownerId', 'authorLabel', 'createdAt', 'updatedAt']) &&
+        resp.ownerId == uid &&
+        text(resp.text, 2, 1200) &&
+        text(resp.authorLabel, 2, 80) &&
+        resp.updatedAt == request.time;
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if resource.data.moderationStatus == 'published' ||
+        own(resource.data.studentId) || admin() || isReviewListingOwner(resource.data);
+      allow list: if request.query.limit != null && request.query.limit <= 250 && (
+        admin() ||
+        resource.data.moderationStatus == 'published' ||
+        own(resource.data.studentId) ||
+        isReviewListingOwner(resource.data)
+      );
+      allow create: if verified() && isValidId(reviewId) &&
+        reviewCreateShape(request.resource.data, reviewId);
+      allow update: if (
+        // Review author can edit their own review text/ratings only (cannot spoof verification/helpful/ownerResponse/moderation)
+        (own(resource.data.studentId) &&
+          resource.data.moderationStatus == 'published' &&
+          request.resource.data.moderationStatus == 'published' &&
+          request.resource.data.verificationStatus == resource.data.verificationStatus &&
+          request.resource.data.studentId == resource.data.studentId &&
+          request.resource.data.propertyId == resource.data.propertyId &&
+          request.resource.data.helpfulCount == resource.data.helpfulCount &&
+          request.resource.data.get('ownerResponse', null) == resource.data.get('ownerResponse', null) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'stayPeriod', 'hasFoodRating', 'categoryRatings', 'overallRating',
+            'reviewTitle', 'reviewText', 'photoPaths', 'updatedAt'
+          ]) &&
+          validCategoryRatings(request.resource.data.categoryRatings, request.resource.data.get('hasFoodRating', false) == true) &&
+          request.resource.data.overallRating is number && request.resource.data.overallRating >= 1 && request.resource.data.overallRating <= 5 &&
+          text(request.resource.data.reviewTitle, 3, 120) &&
+          text(request.resource.data.reviewText, 20, 2000) &&
+          (!('photoPaths' in request.resource.data) || validReviewPhotos(request.resource.data.photoPaths, request.auth.uid, reviewId)) &&
+          request.resource.data.updatedAt == request.time) ||
+        // Property owner can ONLY add/edit their labelled public response — never edit student text or ratings
+        (isReviewListingOwner(resource.data) &&
+          resource.data.moderationStatus == 'published' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerResponse', 'updatedAt']) &&
+          validOwnerResponse(request.resource.data.ownerResponse, request.auth.uid) &&
+          request.resource.data.updatedAt == request.time) ||
+        // Verified signed-in users can toggle helpfulCount by ±1 only when paired with their own reviewVotes doc
+        (verified() &&
+          resource.data.moderationStatus == 'published' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulCount']) &&
+          (
+            (request.resource.data.helpfulCount == resource.data.helpfulCount + 1 &&
+              !exists(/databases/$(database)/documents/reviewVotes/$(reviewId + '__' + request.auth.uid)) &&
+              existsAfter(/databases/$(database)/documents/reviewVotes/$(reviewId + '__' + request.auth.uid))) ||
+            (request.resource.data.helpfulCount == resource.data.helpfulCount - 1 &&
+              request.resource.data.helpfulCount >= 0 &&
+              exists(/databases/$(database)/documents/reviewVotes/$(reviewId + '__' + request.auth.uid)) &&
+              !existsAfter(/databases/$(database)/documents/reviewVotes/$(reviewId + '__' + request.auth.uid)))
+          )) ||
+        // Admin moderation: hide/remove/restore with reason & history
+        (admin() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'moderationStatus', 'moderationReason', 'moderationHistory', 'ownerResponse', 'reportCount', 'updatedAt'
+          ]) &&
+          request.resource.data.moderationStatus in ['published', 'hidden', 'removed'] &&
+          (!('moderationReason' in request.resource.data) || text(request.resource.data.moderationReason, 0, 1000)) &&
+          (!('moderationHistory' in request.resource.data) || (request.resource.data.moderationHistory is list && request.resource.data.moderationHistory.size() <= 40)) &&
+          request.resource.data.updatedAt == request.time)
+      );
+      allow delete: if false;
+    }
+
+    match /reviewVotes/{voteId} {
+      allow get: if verified() && resource.data.voterId == request.auth.uid;
+      allow list: if verified() && request.query.limit != null && request.query.limit <= 200 && resource.data.voterId == request.auth.uid;
+      allow create: if verified() &&
+        voteId == request.resource.data.reviewId + '__' + request.auth.uid &&
+        exactly(request.resource.data, ['reviewId', 'voterId', 'createdAt']) &&
+        request.resource.data.voterId == request.auth.uid &&
+        text(request.resource.data.reviewId, 1, 128) &&
+        request.resource.data.createdAt == request.time;
+      allow delete: if verified() && resource.data.voterId == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /reviewReports/{reportId} {
+      allow read: if own(resource.data.reporterId) || admin();
+      allow create: if verified() && isValidId(reportId) &&
+        request.resource.data.keys().hasAll(['reviewId', 'propertyId', 'listingTitle', 'reporterId', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['reviewId', 'propertyId', 'listingTitle', 'reporterId', 'reporterEmail', 'reason', 'details', 'status', 'resolutionNote', 'resolvedBy', 'createdAt', 'updatedAt']) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        (!('reporterEmail' in request.resource.data) || text(request.resource.data.reporterEmail, 0, 254)) &&
+        text(request.resource.data.reviewId, 1, 128) &&
+        text(request.resource.data.propertyId, 1, 128) &&
+        text(request.resource.data.listingTitle, 1, 160) &&
+        text(request.resource.data.reason, 2, 120) &&
+        (!('details' in request.resource.data) || text(request.resource.data.details, 0, 1500)) &&
+        request.resource.data.status == 'open' &&
+        (!('resolutionNote' in request.resource.data) || text(request.resource.data.resolutionNote, 0, 1000)) &&
+        (!('resolvedBy' in request.resource.data) || text(request.resource.data.resolvedBy, 0, 254)) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if admin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolutionNote', 'resolvedBy', 'updatedAt']) &&
+        request.resource.data.status in ['open', 'reviewing', 'resolved', 'dismissed'] &&
+        (!('resolutionNote' in request.resource.data) || text(request.resource.data.resolutionNote, 0, 1000)) &&
+        (!('resolvedBy' in request.resource.data) || text(request.resource.data.resolvedBy, 0, 254)) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     match /{path=**} {
       allow read, write: if false;
     }

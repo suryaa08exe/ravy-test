@@ -72,6 +72,7 @@
    <button type="button" class="owner-nav-btn" data-owner-tab="listings" aria-pressed="false"><span class="student-nav-label"><span data-icon="bed"></span><span>My Listings</span></span></button>
    <button type="button" class="owner-nav-btn" data-owner-tab="availability" aria-pressed="false"><span class="student-nav-label"><span data-icon="key"></span><span>Availability</span></span></button>
    <button type="button" class="owner-nav-btn" data-owner-tab="enquiries" aria-pressed="false"><span class="student-nav-label"><span data-icon="inbox"></span><span>Enquiries</span></span></button>
+   <button type="button" class="owner-nav-btn" data-owner-tab="reviews" aria-pressed="false"><span class="student-nav-label"><span data-icon="star"></span><span>Reviews</span></span></button>
    <button type="button" class="owner-nav-btn" data-owner-tab="analytics" aria-pressed="false"><span class="student-nav-label"><span data-icon="barChart"></span><span>Analytics</span></span></button>
    <button type="button" class="owner-nav-btn" data-owner-tab="application" aria-pressed="false"><span class="student-nav-label"><span data-icon="fileText"></span><span>Business Profile</span></span></button>
   </nav>
@@ -324,6 +325,19 @@
     <div id="owner-enquiries-list" class="portal-list"></div>
    </section>
 
+   <section id="owner-panel-reviews" class="portal-panel" data-owner-panel="reviews" hidden>
+    <div class="portal-section-head">
+     <div>
+      <p class="eyebrow">Student feedback</p>
+      <h3>Property reviews &amp; owner responses</h3>
+      <p class="portal-help">Respond politely and transparently to published student reviews on your properties. Owners cannot edit, hide, or delete student reviews or change ratings.</p>
+     </div>
+     <button type="button" class="outline" id="own-rv-refresh">Refresh</button>
+    </div>
+    <p id="own-rv-status" class="portal-notice" role="status" hidden></p>
+    <div id="owner-reviews-list" class="portal-list"></div>
+   </section>
+
    <section id="owner-panel-analytics" class="portal-panel" data-owner-panel="analytics" hidden>
     <div class="portal-section-head">
      <div>
@@ -337,6 +351,7 @@
      <article class="portal-stat-card"><p class="eyebrow">Enquiries received</p><p class="portal-stat-value tabular" id="an-enq-total">0</p></article>
      <article class="portal-stat-card"><p class="eyebrow">Marked available</p><p class="portal-stat-value tabular" id="an-enq-avail">0</p></article>
      <article class="portal-stat-card"><p class="eyebrow">Closed / handled</p><p class="portal-stat-value tabular" id="an-enq-closed">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">Published reviews</p><p class="portal-stat-value tabular" id="an-reviews">0</p></article>
     </div>
    </section>
   </div>
