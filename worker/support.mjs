@@ -32,11 +32,13 @@ function guide(question,f,portal){
 }
 const pages={
  '/':'/index.html',
+ '/explore':'/explore.html',
  '/listing':'/listing.html',
  '/colleges':'/colleges.html',
  '/student':'/student.html',
  '/student/profile':'/student.html',
  '/student/saved':'/student.html',
+ '/student/saved-places':'/student.html',
  '/student/bookings':'/student.html',
  '/student/enquiries':'/student.html',
  '/student/recently-viewed':'/student.html',

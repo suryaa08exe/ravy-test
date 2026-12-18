@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#120b09">
+ <meta name="description" content="RAVY Explore — Discover gyms, cafes, libraries, transit, healthcare, study spaces, student hotspots, and daily essentials around your college or hostel.">
+ <title>RAVY Explore | Discover Your Student Life Around You</title>
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+ <link rel="stylesheet" href="/style.css">
+ <script type="module" src="/explore.js"></script>
+</head>
+<body class="exp-body" data-owner-portal="on">
+ <a class="skip" href="#explore-results">Skip to places list</a>
+ <header class="sitehead exp-sitehead">
+  <div class="wrap headinner">
+   <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
+   <nav aria-label="Main navigation">
+    <a href="/explore" aria-current="page">Explore</a>
+    <a href="/#housing">Accommodation</a>
+    <a href="/#food">Food &amp; Mess</a>
+    <a href="/#events">Events</a>
+    <a href="/colleges">Colleges</a>
+   </nav>
+   <div class="head-actions">
+    <a class="head-owner" href="/student/saved-places">Saved Places</a>
+    <button id="account" type="button" class="outline">Account</button>
+   </div>
+  </div>
+ </header>
+
+ <main class="exp-shell" id="exp-shell" data-view="map">
+  <aside class="exp-sidebar" aria-label="Explore search and results">
+   <div class="exp-sidebar-head">
+    <div class="exp-title-row">
+     <div>
+      <p class="eyebrow">RAVY Explore</p>
+      <h1 class="exp-title">Discover Your Student Life</h1>
+     </div>
+     <div class="exp-mobile-toggle" role="group" aria-label="Switch view">
+      <button type="button" id="exp-toggle-map" class="exp-toggle-btn" aria-pressed="true"><span data-icon="map" data-icon-size="15"></span><span>Map</span></button>
+      <button type="button" id="exp-toggle-list" class="exp-toggle-btn" aria-pressed="false"><span data-icon="list" data-icon-size="15"></span><span>List</span></button>
+     </div>
+    </div>
+
+    <div class="exp-ref-row">
+     <div class="exp-ref-badge" id="exp-ref-badge">
+      <span data-icon="mapPin" data-icon-size="15"></span>
+      <span id="exp-ref-label">Navi Mumbai (Kharghar)</span>
+      <small id="exp-ref-source">City center</small>
+     </div>
+     <button type="button" id="exp-use-location" class="outline btn-with-icon exp-mini-btn"><span data-icon="locate" data-icon-size="15"></span><span>My location</span></button>
+    </div>
+
+    <div class="exp-quick-anchors">
+     <button type="button" id="exp-near-college" class="exp-anchor-btn"><span data-icon="graduation" data-icon-size="14"></span><span>Near My College</span></button>
+     <button type="button" id="exp-near-hostel" class="exp-anchor-btn"><span data-icon="bed" data-icon-size="14"></span><span>Near My Hostel</span></button>
+     <select id="exp-city-select" class="exp-city-select" aria-label="Switch city">
+      <option value="navi-mumbai">Navi Mumbai</option>
+      <option value="mumbai">Mumbai</option>
+      <option value="pune">Pune</option>
+      <option value="bengaluru">Bengaluru</option>
+      <option value="delhi">Delhi</option>
+     </select>
+    </div>
+
+    <div class="exp-search-wrap">
+     <form id="exp-search-form" method="post" action="/explore" class="exp-search-form" autocomplete="off">
+      <span data-icon="search" data-icon-size="17"></span>
+      <input id="exp-search-input" type="search" maxlength="160" placeholder="Search area, college, landmark, or place…" aria-label="Search location or place" aria-autocomplete="list" aria-controls="exp-suggestions" aria-expanded="false">
+      <button type="button" id="exp-clear-search" class="exp-clear-btn" aria-label="Clear search" hidden><span data-icon="x" data-icon-size="15"></span></button>
+     </form>
+     <ul id="exp-suggestions" class="exp-suggestions" role="listbox" aria-label="Location suggestions" hidden></ul>
+    </div>
+
+    <div class="exp-cats" id="exp-cats" role="tablist" aria-label="Discovery categories"></div>
+
+    <div class="exp-mode-tabs" role="tablist" aria-label="Discovery view">
+     <button type="button" role="tab" class="exp-mode-tab" data-mode="nearby" aria-selected="true">Nearby</button>
+     <button type="button" role="tab" class="exp-mode-tab" data-mode="saved" aria-selected="false">Saved</button>
+     <button type="button" role="tab" class="exp-mode-tab" data-mode="hotspots" aria-selected="false">Hotspots</button>
+     <button type="button" role="tab" class="exp-mode-tab" data-mode="deals" aria-selected="false">Deals</button>
+    </div>
+
+    <div class="exp-filters-row" id="exp-filters-row">
+     <select id="exp-radius" aria-label="Search radius">
+      <option value="1000">1 km</option>
+      <option value="2000">2 km</option>
+      <option value="5000" selected>5 km</option>
+      <option value="10000">10 km</option>
+      <option value="15000">15 km</option>
+     </select>
+     <select id="exp-rating" aria-label="Minimum Google rating">
+      <option value="0">Any rating</option>
+      <option value="3.5">3.5+ ★</option>
+      <option value="4">4.0+ ★</option>
+      <option value="4.5">4.5+ ★</option>
+     </select>
+     <select id="exp-price" aria-label="Maximum price level">
+      <option value="">Any price</option>
+      <option value="1">Budget (₹)</option>
+      <option value="2">Moderate (₹₹)</option>
+      <option value="3">Pricey (₹₹₹)</option>
+     </select>
+     <select id="exp-sort" aria-label="Sort results">
+      <option value="relevance">Relevance</option>
+      <option value="distance">Distance</option>
+      <option value="rating">Top rated</option>
+     </select>
+     <label class="exp-open-check"><input type="checkbox" id="exp-open-now"><span>Open now</span></label>
+    </div>
+
+    <p id="exp-status" class="exp-status" role="status" aria-live="polite">Initializing RAVY Explore…</p>
+   </div>
+
+   <div class="exp-sidebar-body">
+    <section id="explore-results" class="exp-results" aria-label="Discovery results"></section>
+    <section id="exp-detail" class="exp-detail" aria-label="Selected place details" hidden></section>
+   </div>
+  </aside>
+
+  <section class="exp-map-pane" aria-label="Interactive discovery map">
+   <div id="exp-map" class="exp-map">
+    <div class="exp-map-fallback">
+     <span data-icon="map" data-icon-size="34"></span>
+     <h2>Loading interactive map…</h2>
+     <p>Places near your campus will appear here once Google Maps finishes loading.</p>
+    </div>
+   </div>
+
+   <button type="button" id="exp-search-area" class="exp-search-area primary btn-with-icon" hidden>
+    <span data-icon="search" data-icon-size="15"></span>
+    <span>Search this area</span>
+   </button>
+
+   <div class="exp-map-controls" aria-label="Map controls">
+    <button type="button" id="exp-map-locate" class="exp-map-ctrl" aria-label="Center on my location" title="My location"><span data-icon="locate" data-icon-size="18"></span></button>
+    <button type="button" id="exp-clear-route" class="exp-map-ctrl" aria-label="Clear route" title="Clear route" hidden><span data-icon="navigationOff" data-icon-size="18"></span></button>
+   </div>
+  </section>
+ </main>
+
+ <dialog id="account-dialog" aria-labelledby="account-title">
+  <h2 id="account-title">Your RAVY account</h2>
+  <p id="account-message">Sign in to save places, sync your college, and explore around your hostel.</p>
+  <p id="auth-status" role="status"></p>
+  <div id="account-options"></div>
+  <form method="dialog"><button class="outline">Close</button></form>
+ </dialog>
+
+ <dialog id="college-dialog" aria-labelledby="college-dialog-title">
+  <h2 id="college-dialog-title">Choose your college</h2>
+  <p class="owner-form-note">Search any campus in the RAVY directory to discover nearby student places around it.</p>
+  <input id="college-dialog-search" type="search" placeholder="Search college name or area…" aria-label="Search colleges">
+  <ul id="college-dialog-list" class="exp-dialog-list"></ul>
+  <form method="dialog"><button class="outline">Close</button></form>
+ </dialog>
+
+ <dialog id="hostel-dialog" aria-labelledby="hostel-dialog-title">
+  <h2 id="hostel-dialog-title">Explore near a hostel or PG</h2>
+  <p class="owner-form-note">Select a hostel or PG from RAVY to discover gyms, cafes, libraries, and transit around it.</p>
+  <ul id="hostel-dialog-list" class="exp-dialog-list"></ul>
+  <form method="dialog"><button class="outline">Close</button></form>
+ </dialog>
+</body>
+</html>

@@ -617,6 +617,91 @@ async function createClient(mode) {
     }
   };
 
+  const getStudentProfile = async () => {
+    const u = requiredUser();
+    try {
+      const snap = await f.getDoc(userRef(u.uid));
+      return snap.exists() ? docRow(snap) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const saveExplorePreferences = async (patch = {}) => {
+    const u = requiredUser();
+    const path = `users/${u.uid}`;
+    try {
+      const ref = userRef(u.uid);
+      const snap = await f.getDoc(ref);
+      if (!snap.exists() || snap.data()?.role !== 'student') return null;
+      const update = { updatedAt: f.serverTimestamp() };
+      if ('selectedCollege' in patch) update.selectedCollege = sanitizeStr(patch.selectedCollege, 160);
+      if ('selectedAccommodationId' in patch) update.selectedAccommodationId = sanitizeStr(patch.selectedAccommodationId, 128);
+      if (patch.preferredLocation && typeof patch.preferredLocation === 'object') {
+        const loc = patch.preferredLocation;
+        const lat = Number(loc.lat);
+        const lng = Number(loc.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          const allowedSources = new Set(['manual', 'college', 'hostel', 'city', 'geolocation']);
+          update.preferredLocation = {
+            label: sanitizeStr(loc.label || 'Saved location', 160),
+            lat,
+            lng,
+            source: allowedSources.has(loc.source) ? loc.source : 'manual',
+            city: normalizeCity(loc.city || 'navi-mumbai'),
+          };
+        }
+      }
+      await f.updateDoc(ref, update);
+      return docRow(await f.getDoc(ref));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
+  const listSavedPlaces = async () => {
+    const u = requiredUser();
+    return listSubcollection(u.uid, 'savedPlaces', 'savedAt', 200);
+  };
+
+  const savePlace = async (input = {}) => {
+    const u = requiredUser();
+    const placeId = sanitizeStr(input.placeId || input.id || '', 200).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const lat = Number(input.coordinates?.lat ?? input.lat);
+    const lng = Number(input.coordinates?.lng ?? input.lng);
+    if (!placeId || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      throw new Error('Invalid place identifier or coordinates.');
+    }
+    const payload = {
+      placeId,
+      placeName: sanitizeStr(input.placeName || input.name || 'Saved place', 160),
+      category: sanitizeStr(input.category || 'other', 60),
+      address: sanitizeStr(input.address || '', 320),
+      coordinates: { lat, lng },
+      savedAt: f.serverTimestamp(),
+    };
+    const path = `users/${u.uid}/savedPlaces/${placeId}`;
+    try {
+      const ref = userDoc(u.uid, 'savedPlaces', placeId);
+      await f.setDoc(ref, payload);
+      return docRow(await f.getDoc(ref)) || { ...payload, id: placeId, savedAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  };
+
+  const removeSavedPlace = async (placeId) => {
+    const u = requiredUser();
+    const clean = sanitizeStr(placeId, 200).replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (!clean) return;
+    const path = `users/${u.uid}/savedPlaces/${clean}`;
+    try {
+      await f.deleteDoc(userDoc(u.uid, 'savedPlaces', clean));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  };
+
   const syncLocalSavedItems = async (items = []) => {
     const u = requiredUser();
     if (!Array.isArray(items) || !items.length) return listSavedItems();
@@ -1566,6 +1651,22 @@ async function createClient(mode) {
     } else if (kind === 'auditLogs') {
       rows = await safeGetDocs('adminAuditLogs', 200);
       rows.sort(sortByTimeDesc('createdAt'));
+    } else if (kind === 'curatedPlaces') {
+      rows = await safeGetDocs('ravyCuratedPlaces', 200);
+      rows.sort(sortByTimeDesc('updatedAt', 'createdAt'));
+      if (status === 'approved') rows = rows.filter(r => r.approved === true);
+      else if (status === 'draft') rows = rows.filter(r => r.approved !== true);
+      if (qTerm) {
+        rows = rows.filter(r => [r.name, r.category, r.city, r.locality, r.summary].join(' ').toLowerCase().includes(qTerm));
+      }
+    } else if (kind === 'deals') {
+      rows = await safeGetDocs('ravyDeals', 200);
+      rows.sort(sortByTimeDesc('updatedAt', 'createdAt'));
+      if (status === 'approved') rows = rows.filter(r => r.approved === true);
+      else if (status === 'draft') rows = rows.filter(r => r.approved !== true);
+      if (qTerm) {
+        rows = rows.filter(r => [r.title, r.partnerName, r.category, r.city, r.locality, r.discountLabel].join(' ').toLowerCase().includes(qTerm));
+      }
     }
 
     const start = page * size;
@@ -1856,6 +1957,110 @@ async function createClient(mode) {
     }
   };
 
+  const adminSaveCuratedPlace = async (input = {}) => {
+    const u = requiredUser();
+    const id = sanitizeStr(input.placeId || '', 128).replace(/[^a-zA-Z0-9_-]/g, '') || `hp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const allowedCats = new Set(['food', 'fitness', 'study', 'entertainment', 'shopping', 'sports', 'healthcare', 'transport', 'services', 'other']);
+    const name = sanitizeStr(input.name, 140);
+    if (!name) throw new Error('Hotspot name is required.');
+    const lat = input.lat === '' || input.lat == null ? null : Number(input.lat);
+    const lng = input.lng === '' || input.lng == null ? null : Number(input.lng);
+    const payload = {
+      placeId: id,
+      googlePlaceId: sanitizeStr(input.googlePlaceId || '', 200),
+      name,
+      category: allowedCats.has(input.category) ? input.category : 'other',
+      city: normalizeCity(input.city),
+      locality: sanitizeStr(input.locality || '', 120),
+      address: sanitizeStr(input.address || '', 320),
+      lat: lat != null && Number.isFinite(lat) ? lat : null,
+      lng: lng != null && Number.isFinite(lng) ? lng : null,
+      summary: sanitizeStr(input.summary || '', 600),
+      tags: Array.isArray(input.tags) ? input.tags.slice(0, 10).map(t => sanitizeStr(t, 40)).filter(Boolean) : [],
+      approved: Boolean(input.approved),
+      createdBy: sanitizeStr(u.email || u.uid, 254),
+      updatedAt: f.serverTimestamp(),
+    };
+    const path = `ravyCuratedPlaces/${id}`;
+    try {
+      const ref = f.doc(firestore, 'ravyCuratedPlaces', id);
+      const snap = await f.getDoc(ref);
+      if (snap.exists()) {
+        await f.updateDoc(ref, payload);
+      } else {
+        await f.setDoc(ref, { ...payload, createdAt: f.serverTimestamp() });
+      }
+      await recordAuditLog({ targetType: 'curatedPlace', targetId: id, action: payload.approved ? 'approved' : 'saved', note: name });
+      return docRow(await f.getDoc(ref));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  };
+
+  const adminDeleteCuratedPlace = async (placeId) => {
+    requiredUser();
+    const id = sanitizeStr(placeId, 128);
+    if (!id) return;
+    const path = `ravyCuratedPlaces/${id}`;
+    try {
+      await f.deleteDoc(f.doc(firestore, 'ravyCuratedPlaces', id));
+      await recordAuditLog({ targetType: 'curatedPlace', targetId: id, action: 'deleted', note: id });
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  };
+
+  const adminSaveDeal = async (input = {}) => {
+    const u = requiredUser();
+    const id = sanitizeStr(input.dealId || '', 128).replace(/[^a-zA-Z0-9_-]/g, '') || `dl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const title = sanitizeStr(input.title, 140);
+    const partnerName = sanitizeStr(input.partnerName, 140);
+    if (!title || !partnerName) throw new Error('Deal title and partner name are required.');
+    const payload = {
+      dealId: id,
+      title,
+      partnerName,
+      category: sanitizeStr(input.category || 'other', 60),
+      city: normalizeCity(input.city),
+      locality: sanitizeStr(input.locality || '', 120),
+      discountLabel: sanitizeStr(input.discountLabel || '', 80),
+      description: sanitizeStr(input.description || '', 800),
+      terms: sanitizeStr(input.terms || '', 800),
+      validUntil: sanitizeStr(input.validUntil || '', 40),
+      googlePlaceId: sanitizeStr(input.googlePlaceId || '', 200),
+      approved: Boolean(input.approved),
+      createdBy: sanitizeStr(u.email || u.uid, 254),
+      updatedAt: f.serverTimestamp(),
+    };
+    const path = `ravyDeals/${id}`;
+    try {
+      const ref = f.doc(firestore, 'ravyDeals', id);
+      const snap = await f.getDoc(ref);
+      if (snap.exists()) {
+        await f.updateDoc(ref, payload);
+      } else {
+        await f.setDoc(ref, { ...payload, createdAt: f.serverTimestamp() });
+      }
+      await recordAuditLog({ targetType: 'deal', targetId: id, action: payload.approved ? 'approved' : 'saved', note: title });
+      return docRow(await f.getDoc(ref));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  };
+
+  const adminDeleteDeal = async (dealId) => {
+    requiredUser();
+    const id = sanitizeStr(dealId, 128);
+    if (!id) return;
+    const path = `ravyDeals/${id}`;
+    try {
+      await f.deleteDoc(f.doc(firestore, 'ravyDeals', id));
+      await recordAuditLog({ targetType: 'deal', targetId: id, action: 'deleted', note: id });
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  };
+
   const listingPhotoURL = async (photoPath) => {
     requiredUser();
     if (!photoPath || typeof photoPath !== 'string' || photoPath.includes('..')) return '';
@@ -1878,10 +2083,15 @@ async function createClient(mode) {
       signout: () => a.signOut(auth),
       onSignedOut,
       ensureStudentProfile,
+      getStudentProfile,
+      saveExplorePreferences,
       saveStudentProfile,
       listSavedItems,
       saveStudentItem,
       removeSavedItem,
+      listSavedPlaces,
+      savePlace,
+      removeSavedPlace,
       syncLocalSavedItems,
       listRecentlyViewed,
       recordRecentlyViewed,
@@ -1945,6 +2155,10 @@ async function createClient(mode) {
     adminResolveReport,
     adminModerateReview,
     adminResolveReviewReport,
+    adminSaveCuratedPlace,
+    adminDeleteCuratedPlace,
+    adminSaveDeal,
+    adminDeleteDeal,
     listingPhotoURL,
   };
 }

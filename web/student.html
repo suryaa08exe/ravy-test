@@ -20,6 +20,7 @@
  <div class="wrap headinner portal-head">
   <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
   <nav aria-label="Student portal navigation">
+   <a href="/explore">Explore</a>
    <a href="/#explore">Marketplace</a>
    <a href="/#housing">PGs &amp; Hostels</a>
    <a href="/#food">Mess &amp; Tiffin</a>
@@ -97,8 +98,9 @@
  <section id="student-dashboard" class="student-shell" aria-label="Student dashboard" hidden>
   <nav class="student-nav" id="student-nav" aria-label="Student sections">
    <a class="student-nav-link" href="/student" data-route="overview"><span class="student-nav-label"><span data-icon="home"></span><span>Overview</span></span></a>
-   <a class="student-nav-link" href="/#explore"><span class="student-nav-label"><span data-icon="compass"></span><span>Explore</span></span></a>
+   <a class="student-nav-link" href="/explore"><span class="student-nav-label"><span data-icon="compass"></span><span>Explore</span></span></a>
    <a class="student-nav-link" href="/student/saved" data-route="saved"><span class="student-nav-label"><span data-icon="bookmark"></span><span>Saved Listings</span></span><span class="student-badge tabular" id="nav-saved-count">0</span></a>
+   <a class="student-nav-link" href="/student/saved-places" data-route="saved-places"><span class="student-nav-label"><span data-icon="mapPin"></span><span>Saved Places</span></span><span class="student-badge tabular" id="nav-saved-places-count">0</span></a>
    <a class="student-nav-link" href="/student/bookings" data-route="bookings"><span class="student-nav-label"><span data-icon="calendar"></span><span>My Bookings</span></span><span class="student-badge tabular" id="nav-bookings-count">0</span></a>
    <a class="student-nav-link" href="/student/enquiries" data-route="enquiries"><span class="student-nav-label"><span data-icon="messageSquare"></span><span>My Enquiries</span></span><span class="student-badge tabular" id="nav-enquiries-count">0</span></a>
    <a class="student-nav-link" href="/student/recently-viewed" data-route="recently-viewed"><span class="student-nav-label"><span data-icon="clock"></span><span>Recently Viewed</span></span></a>
@@ -121,6 +123,7 @@
      </div>
      <div class="portal-actions">
       <a class="outline" href="/student/profile" data-nav="profile">Edit profile</a>
+      <a class="outline" id="overview-explore-college" href="/explore">Explore Near My College</a>
       <a class="primary" href="/#explore">Browse marketplace</a>
      </div>
     </div>
@@ -218,6 +221,22 @@
      </div>
      <div id="compare-table-wrap" class="compare-wrap"></div>
     </section>
+   </section>
+
+   <section id="view-saved-places" class="portal-panel" data-view="saved-places" hidden>
+    <div class="portal-section-head">
+     <div><p class="eyebrow">RAVY EXPLORE</p><h2>Saved Places</h2><p class="portal-help" id="saved-places-summary">Cafes, gyms, libraries, and essentials saved from RAVY Explore.</p></div>
+     <a class="primary" href="/explore">Explore Map</a>
+    </div>
+    <div class="student-tabs" role="group" aria-label="Filter saved places">
+     <button type="button" class="student-tab" data-place-filter="all" aria-pressed="true">All</button>
+     <button type="button" class="student-tab" data-place-filter="food" aria-pressed="false">Food</button>
+     <button type="button" class="student-tab" data-place-filter="fitness" aria-pressed="false">Gyms</button>
+     <button type="button" class="student-tab" data-place-filter="study" aria-pressed="false">Study</button>
+     <button type="button" class="student-tab" data-place-filter="healthcare" aria-pressed="false">Healthcare</button>
+     <button type="button" class="student-tab" data-place-filter="transport" aria-pressed="false">Transport</button>
+    </div>
+    <div id="saved-places-list" class="portal-list"></div>
    </section>
 
    <section id="view-bookings" class="portal-panel" data-view="bookings" hidden>

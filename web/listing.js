@@ -158,6 +158,17 @@ function renderListing(item){
  $('detail-colleges').textContent=nearbyList.length?'Nearby colleges: '+nearbyList.join(', '):'';
  const mapQuery=encodeURIComponent([item.title,item.address||item.area,cityName].filter(Boolean).join(', '));
  $('detail-map-link').href='https://www.google.com/maps/search/?api=1&query='+mapQuery;
+ const exploreBtn=$('detail-explore-link');
+ if(exploreBtn){
+  const ep=new URLSearchParams({
+   ref:'listing',
+   id:String(item.id||''),
+   title:String(item.title||''),
+   area:String(item.area||''),
+   city:String(item.city||'navi-mumbai'),
+  });
+  exploreBtn.href='/explore?'+ep.toString();
+ }
 
  syncSaveButton();
  syncCompareButton();

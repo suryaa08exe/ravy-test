@@ -57,12 +57,90 @@ service cloud.firestore {
         (!('eventAlerts' in p) || p.eventAlerts is bool);
     }
 
+    function exploreLocationShape(loc) {
+      return loc is map &&
+        loc.keys().hasAll(['label', 'lat', 'lng']) &&
+        loc.keys().hasOnly(['label', 'lat', 'lng', 'placeId', 'source', 'city']) &&
+        text(loc.label, 1, 160) &&
+        loc.lat is number && loc.lat >= -90 && loc.lat <= 90 &&
+        loc.lng is number && loc.lng >= -180 && loc.lng <= 180 &&
+        (!('placeId' in loc) || text(loc.placeId, 0, 200)) &&
+        (!('source' in loc) || loc.source in ['manual', 'college', 'hostel', 'city', 'geolocation']) &&
+        (!('city' in loc) || text(loc.city, 0, 60));
+    }
+
+    function savedPlaceShape(d, placeId) {
+      return d.keys().hasAll(['placeId', 'placeName', 'category', 'address', 'coordinates', 'savedAt']) &&
+        d.keys().hasOnly(['placeId', 'placeName', 'category', 'address', 'coordinates', 'savedAt']) &&
+        d.placeId == placeId &&
+        text(d.placeName, 1, 160) &&
+        text(d.category, 1, 60) &&
+        text(d.address, 0, 320) &&
+        d.coordinates is map &&
+        d.coordinates.keys().hasAll(['lat', 'lng']) &&
+        d.coordinates.keys().hasOnly(['lat', 'lng']) &&
+        d.coordinates.lat is number && d.coordinates.lat >= -90 && d.coordinates.lat <= 90 &&
+        d.coordinates.lng is number && d.coordinates.lng >= -180 && d.coordinates.lng <= 180 &&
+        d.savedAt is timestamp;
+    }
+
+    function curatedPlaceShape(d, placeId) {
+      return d.keys().hasAll(['placeId', 'name', 'category', 'city', 'approved', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly([
+          'placeId', 'googlePlaceId', 'name', 'category', 'city', 'locality', 'address',
+          'lat', 'lng', 'summary', 'tags', 'approved', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        d.placeId == placeId &&
+        (!('googlePlaceId' in d) || text(d.googlePlaceId, 0, 200)) &&
+        text(d.name, 1, 140) &&
+        d.category in [
+          'food', 'fitness', 'study', 'entertainment', 'shopping',
+          'sports', 'healthcare', 'transport', 'services', 'other'
+        ] &&
+        d.city in ['navi-mumbai', 'mumbai', 'pune', 'bengaluru', 'delhi'] &&
+        (!('locality' in d) || text(d.locality, 0, 120)) &&
+        (!('address' in d) || text(d.address, 0, 320)) &&
+        (!('lat' in d) || d.lat == null || (d.lat is number && d.lat >= -90 && d.lat <= 90)) &&
+        (!('lng' in d) || d.lng == null || (d.lng is number && d.lng >= -180 && d.lng <= 180)) &&
+        (!('summary' in d) || text(d.summary, 0, 600)) &&
+        (!('tags' in d) || (d.tags is list && d.tags.size() <= 10)) &&
+        d.approved is bool &&
+        (!('createdBy' in d) || text(d.createdBy, 0, 254)) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function dealShape(d, dealId) {
+      return d.keys().hasAll(['dealId', 'title', 'partnerName', 'city', 'approved', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly([
+          'dealId', 'title', 'partnerName', 'category', 'city', 'locality',
+          'discountLabel', 'description', 'terms', 'validUntil', 'googlePlaceId',
+          'approved', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        d.dealId == dealId &&
+        text(d.title, 1, 140) &&
+        text(d.partnerName, 1, 140) &&
+        (!('category' in d) || text(d.category, 0, 60)) &&
+        d.city in ['navi-mumbai', 'mumbai', 'pune', 'bengaluru', 'delhi'] &&
+        (!('locality' in d) || text(d.locality, 0, 120)) &&
+        (!('discountLabel' in d) || text(d.discountLabel, 0, 80)) &&
+        (!('description' in d) || text(d.description, 0, 800)) &&
+        (!('terms' in d) || text(d.terms, 0, 800)) &&
+        (!('validUntil' in d) || text(d.validUntil, 0, 40)) &&
+        (!('googlePlaceId' in d) || text(d.googlePlaceId, 0, 200)) &&
+        d.approved is bool &&
+        (!('createdBy' in d) || text(d.createdBy, 0, 254)) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
     function studentUserDocShape(d) {
       return d.keys().hasAll(['role', 'fullName', 'displayName', 'email', 'city', 'createdAt', 'updatedAt']) &&
         d.keys().hasOnly([
           'role', 'fullName', 'displayName', 'email', 'phone',
           'college', 'collegeId', 'course', 'academicYear', 'city',
-          'photoPath', 'preferences', 'createdAt', 'updatedAt'
+          'photoPath', 'preferences', 'preferredLocation', 'selectedCollege',
+          'selectedAccommodationId', 'createdAt', 'updatedAt'
         ]) &&
         d.role == 'student' &&
         text(d.fullName, 1, 100) &&
@@ -78,6 +156,9 @@ service cloud.firestore {
         (!('photoPath' in d) || d.photoPath == '' || (d.photoPath is string &&
           d.photoPath.matches('^' + request.auth.uid + '/avatar-[0-9A-Za-z_-]{1,64}[.](jpg|jpeg|png|webp)$'))) &&
         (!('preferences' in d) || studentPreferencesShape(d.preferences)) &&
+        (!('preferredLocation' in d) || d.preferredLocation == null || exploreLocationShape(d.preferredLocation)) &&
+        (!('selectedCollege' in d) || text(d.selectedCollege, 0, 160)) &&
+        (!('selectedAccommodationId' in d) || text(d.selectedAccommodationId, 0, 128)) &&
         d.createdAt is timestamp &&
         d.updatedAt is timestamp;
     }
@@ -466,7 +547,8 @@ service cloud.firestore {
           request.resource.data.updatedAt == request.time &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'fullName', 'displayName', 'phone', 'college', 'collegeId',
-            'course', 'academicYear', 'city', 'photoPath', 'preferences', 'updatedAt'
+            'course', 'academicYear', 'city', 'photoPath', 'preferences',
+            'preferredLocation', 'selectedCollege', 'selectedAccommodationId', 'updatedAt'
           ]))
       );
       allow delete: if false;
@@ -478,6 +560,15 @@ service cloud.firestore {
           catalogItemShape(request.resource.data, itemId, 'savedAt') &&
           request.resource.data.savedAt == request.time;
         allow delete: if own(uid) && isValidId(itemId);
+      }
+
+      match /savedPlaces/{placeId} {
+        allow get: if own(uid) && text(placeId, 1, 200) && placeId.matches('^[a-zA-Z0-9_\\-]+$');
+        allow list: if own(uid);
+        allow create, update: if own(uid) && text(placeId, 1, 200) && placeId.matches('^[a-zA-Z0-9_\\-]+$') &&
+          savedPlaceShape(request.resource.data, placeId) &&
+          request.resource.data.savedAt == request.time;
+        allow delete: if own(uid) && text(placeId, 1, 200) && placeId.matches('^[a-zA-Z0-9_\\-]+$');
       }
 
       match /recentlyViewed/{itemId} {
@@ -865,6 +956,32 @@ service cloud.firestore {
         (!('resolvedBy' in request.resource.data) || text(request.resource.data.resolvedBy, 0, 254)) &&
         request.resource.data.updatedAt == request.time;
       allow delete: if false;
+    }
+
+    match /ravyCuratedPlaces/{placeId} {
+      allow read: if resource.data.approved == true || admin();
+      allow create: if admin() && isValidId(placeId) &&
+        curatedPlaceShape(request.resource.data, placeId) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if admin() && isValidId(placeId) &&
+        curatedPlaceShape(request.resource.data, placeId) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if admin() && isValidId(placeId);
+    }
+
+    match /ravyDeals/{dealId} {
+      allow read: if resource.data.approved == true || admin();
+      allow create: if admin() && isValidId(dealId) &&
+        dealShape(request.resource.data, dealId) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if admin() && isValidId(dealId) &&
+        dealShape(request.resource.data, dealId) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if admin() && isValidId(dealId);
     }
 
     match /{path=**} {

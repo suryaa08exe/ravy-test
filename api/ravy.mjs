@@ -2,14 +2,16 @@ import worker from '../dist/server/index.js';
 
 const routes=Object.freeze({
  home:'/',
+ explore:'/explore',
  listing:'/listing',
  colleges:'/colleges',
- student:'/student',studentProfile:'/student/profile',studentSaved:'/student/saved',
+ student:'/student',studentProfile:'/student/profile',studentSaved:'/student/saved',studentSavedPlaces:'/student/saved-places',
  studentBookings:'/student/bookings',studentEnquiries:'/student/enquiries',
  studentRecent:'/student/recently-viewed',studentEvents:'/student/events',
  studentNotifications:'/student/notifications',studentSettings:'/student/settings',
  registration:'/list-your-business',owners:'/owner-dashboard',ownerAlias:'/owner',admin:'/ravy-admin',adminAlias:'/admin',
- config:'/api/ravy-owner/config',supportStatus:'/api/support/status',supportChat:'/api/support/chat',supportCallback:'/api/support/callback',supportInbox:'/support-inbox'
+ config:'/api/ravy-owner/config',mapsConfig:'/api/maps/config',
+ supportStatus:'/api/support/status',supportChat:'/api/support/chat',supportCallback:'/api/support/callback',supportInbox:'/support-inbox'
 });
 const names=new Map(Object.entries(routes).map(([name,path])=>[path,name]));
 const currentRavy='https://ravy-kharghar-field-guide.huedaria33.chatgpt.site';
@@ -28,6 +30,23 @@ function enableOwnerLinks(body){
   .replace('Opens Google Forms. The form still uses our former name, Campus OS.','Already have an account? <a href="/owner-dashboard">Open the owner dashboard</a>.')
   .replace('A phone or WhatsApp number students may use','A private contact number for verification')
   .replace('RAVY does not publish your contact details without your approval.','RAVY keeps account contact details private and reviews listings before publishing.');
+}
+function getMapsKey(env){
+ const raw=(env.VITE_GOOGLE_MAPS_API_KEY||env.GOOGLE_MAPS_API_KEY||'').trim();
+ return /^AIza[\w-]{30,60}$/.test(raw)?raw:'';
+}
+function mapsHeaders(config,allowPublicIndex=false){
+ const customAuthDomain=config?.firebaseConfig?.authDomain;
+ const authOrigins=new Set(['https://ravytest.firebaseapp.com','https://accounts.google.com']);
+ if(customAuthDomain)authOrigins.add('https://'+customAuthDomain);
+ const authList=' '+[...authOrigins].join(' ');
+ const base={
+  'Content-Security-Policy':"default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com https://maps.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://maps.gstatic.com; img-src 'self' data: blob: https://www.google-analytics.com https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com https://*.ggpht.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://analytics.google.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://storage.googleapis.com https://maps.googleapis.com https://places.googleapis.com https://routes.googleapis.com"+authList+"; frame-src 'self' https://apis.google.com"+authList+"; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'",
+  'Referrer-Policy':'strict-origin-when-cross-origin',
+  'X-Frame-Options':'DENY',
+ };
+ if(!allowPublicIndex)base['X-Robots-Tag']='noindex, nofollow';
+ return base;
 }
 function accountHeaders(config){
  const customAuthDomain=config?.firebaseConfig?.authDomain;
@@ -48,6 +67,12 @@ export async function handle(request,env=process.env){
   if(method!=='GET')return Response.json({error:'Method not allowed'},{status:405,headers:noStore});
   return Response.json(config||{error:'Owner registration is not available yet.'},{status:config?200:503,headers:noStore});
  }
+ if(name==='mapsConfig'){
+  if(method!=='GET')return Response.json({error:'Method not allowed'},{status:405,headers:noStore});
+  const mapsApiKey=getMapsKey(env);
+  if(!mapsApiKey)return Response.json({configured:false,error:'Google Maps API key is not configured.'},{status:503,headers:noStore});
+  return Response.json({configured:true,mapsApiKey,mapId:'DEMO_MAP_ID'},{headers:noStore});
+ }
  if(name==='supportInbox'&&method==='GET')return new Response(null,{status:302,headers:{...noStore,Location:currentRavy+'/support-inbox'}});
  if(name==='supportStatus'&&method==='GET')return Response.json({mode:'guided',callbacks:false,callbackHelpURL:currentRavy+'/#explore'},{headers:noStore});
  const path=routes[name];
@@ -65,7 +90,11 @@ export async function handle(request,env=process.env){
  if(!['GET','HEAD'].includes(method))return new Response('Method not allowed',{status:405,headers:noStore});
  const response=await worker.fetch(new Request(new URL(path,url.origin),{method}),{});
  const headers=new Headers(response.headers);
- if(['listing','registration','owners','ownerAlias','admin','adminAlias','student','studentProfile','studentSaved','studentBookings','studentEnquiries','studentRecent','studentEvents','studentNotifications','studentSettings'].includes(name)){
+ if(name==='explore'){
+  for(const [key,value] of Object.entries(mapsHeaders(config,true)))headers.set(key,value);
+ }else if(name==='home'){
+  for(const [key,value] of Object.entries(mapsHeaders(config,true)))headers.set(key,value);
+ }else if(['listing','registration','owners','ownerAlias','admin','adminAlias','student','studentProfile','studentSaved','studentSavedPlaces','studentBookings','studentEnquiries','studentRecent','studentEvents','studentNotifications','studentSettings'].includes(name)){
   for(const [key,value] of Object.entries(accountHeaders(config)))headers.set(key,value);
  }
  let body=response.body;

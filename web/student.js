@@ -31,6 +31,7 @@ const ROUTE_MAP = {
   '/student': 'overview',
   '/student/profile': 'profile',
   '/student/saved': 'saved',
+  '/student/saved-places': 'saved-places',
   '/student/bookings': 'bookings',
   '/student/enquiries': 'enquiries',
   '/student/recently-viewed': 'recently-viewed',
@@ -44,6 +45,7 @@ const ROUTE_TITLES = {
   overview: 'Student Dashboard | RAVY',
   profile: 'My Profile | RAVY Student',
   saved: 'Saved Listings | RAVY Student',
+  'saved-places': 'Saved Places | RAVY Student',
   bookings: 'My Booking Requests | RAVY Student',
   enquiries: 'My Enquiries | RAVY Student',
   'recently-viewed': 'Recently Viewed | RAVY Student',
@@ -56,11 +58,13 @@ const params = new URLSearchParams(location.search);
 let authMode = params.get('mode') === 'signup' ? 'signup' : params.get('mode') === 'recover' ? 'recover' : 'signin';
 let activeRoute = ROUTE_MAP[location.pathname] || 'overview';
 let savedFilter = 'all';
+let placeFilter = 'all';
 
 let studentApi = null;
 let authUser = null;
 let profile = null;
 let savedItems = [];
+let savedPlaces = [];
 let recentItems = [];
 let notifications = [];
 let bookings = [];
@@ -302,6 +306,14 @@ function renderOverview() {
   $('stat-bookings').textContent = String(bookings.length);
   $('stat-enquiries').textContent = String(enquiries.length);
   $('stat-events').textContent = String(savedEventsOnly.length);
+  const collegeExplore = $('overview-explore-college');
+  if (collegeExplore) {
+    const collegeQuery = profile?.selectedCollege || profile?.college || '';
+    const ep = new URLSearchParams();
+    if (profile?.city) ep.set('city', profile.city);
+    if (collegeQuery) ep.set('q', collegeQuery);
+    collegeExplore.href = `/explore${ep.toString() ? `?${ep.toString()}` : ''}`;
+  }
 
   const savedBox = $('overview-saved-list');
   if (savedItems.length) {
@@ -531,9 +543,66 @@ function renderSettings() {
 
 function updateNavBadges() {
   $('nav-saved-count').textContent = String(savedItems.length);
+  const spBadge = $('nav-saved-places-count');
+  if (spBadge) spBadge.textContent = String(savedPlaces.length);
   $('nav-bookings-count').textContent = String(bookings.length);
   $('nav-enquiries-count').textContent = String(enquiries.length);
   $('nav-notifs-count').textContent = String(notifications.filter(n => !n.read).length);
+}
+
+function renderSavedPlacesView() {
+  const box = $('saved-places-list');
+  const summary = $('saved-places-summary');
+  if (!box) return;
+  const filtered = savedPlaces.filter(p => placeFilter === 'all' || p.category === placeFilter);
+  if (summary) {
+    summary.textContent = `${savedPlaces.length} saved place${savedPlaces.length === 1 ? '' : 's'} synced from RAVY Explore.`;
+  }
+  for (const btn of document.querySelectorAll('[data-place-filter]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.placeFilter === placeFilter));
+  }
+  if (!filtered.length) {
+    box.replaceChildren(emptyState(
+      savedPlaces.length ? 'Nothing in this category' : 'No saved places yet',
+      'Bookmark cafes, gyms, study spaces, hospitals, and transit stops on RAVY Explore to keep them synced here.',
+      '/explore',
+      'Open RAVY Explore'
+    ));
+    return;
+  }
+  box.replaceChildren(...filtered.map(p => {
+    const card = make('article', undefined, 'portal-list-card');
+    const header = make('div', undefined, 'portal-card-header');
+    const left = make('div');
+    left.append(make('p', String(p.category || 'place').toUpperCase(), 'eyebrow'), make('h3', p.placeName || 'Saved place'));
+    header.append(left);
+    card.append(header);
+    if (p.address) card.append(make('p', p.address, 'portal-help'));
+    const actions = make('div', undefined, 'portal-actions');
+    const mapLink = make('a', 'Open on Map', 'primary');
+    const mp = new URLSearchParams({ placeId: String(p.placeId || ''), label: String(p.placeName || '') });
+    if (typeof p.coordinates?.lat === 'number' && typeof p.coordinates?.lng === 'number') {
+      mp.set('lat', String(p.coordinates.lat));
+      mp.set('lng', String(p.coordinates.lng));
+    }
+    mapLink.href = '/explore?' + mp.toString();
+    const rmBtn = make('button', 'Remove', 'outline');
+    rmBtn.type = 'button';
+    rmBtn.addEventListener('click', async () => {
+      rmBtn.disabled = true;
+      try {
+        await studentApi.removeSavedPlace(p.placeId || p.id);
+        savedPlaces = savedPlaces.filter(x => (x.placeId || x.id) !== (p.placeId || p.id));
+        updateNavBadges();
+        renderSavedPlacesView();
+      } catch {
+        rmBtn.disabled = false;
+      }
+    });
+    actions.append(mapLink, rmBtn);
+    card.append(actions);
+    return card;
+  }));
 }
 
 async function renderCompare() {
@@ -612,6 +681,7 @@ function renderAllViews() {
   renderOverview();
   renderProfile();
   renderSaved();
+  renderSavedPlacesView();
   renderCompare();
   renderBookings();
   renderEnquiries();
@@ -677,14 +747,16 @@ async function hydrateStudentDashboard(u) {
   try {
     profile = await studentApi.ensureStudentProfile();
     const localSaves = readLocalShortlist();
-    const [savedRes, recentRes, notifRes, bookingRes, enquiryRes] = await Promise.all([
+    const [savedRes, savedPlacesRes, recentRes, notifRes, bookingRes, enquiryRes] = await Promise.all([
       localSaves.length ? studentApi.syncLocalSavedItems(localSaves) : studentApi.listSavedItems(),
+      studentApi.listSavedPlaces().catch(() => []),
       studentApi.listRecentlyViewed(),
       studentApi.listNotifications(),
       studentApi.listStudentBookings(),
       studentApi.listStudentEnquiries(),
     ]);
     savedItems = savedRes;
+    savedPlaces = Array.isArray(savedPlacesRes) ? savedPlacesRes : [];
     recentItems = recentRes;
     notifications = notifRes;
     bookings = bookingRes;
@@ -717,6 +789,7 @@ function signOutToAuth(notice = '') {
   authUser = null;
   profile = null;
   savedItems = [];
+  savedPlaces = [];
   recentItems = [];
   notifications = [];
   bookings = [];
@@ -850,6 +923,13 @@ for (const btn of document.querySelectorAll('[data-saved-filter]')) {
   btn.addEventListener('click', () => {
     savedFilter = btn.dataset.savedFilter || 'all';
     renderSaved();
+  });
+}
+
+for (const btn of document.querySelectorAll('[data-place-filter]')) {
+  btn.addEventListener('click', () => {
+    placeFilter = btn.dataset.placeFilter || 'all';
+    renderSavedPlacesView();
   });
 }
 

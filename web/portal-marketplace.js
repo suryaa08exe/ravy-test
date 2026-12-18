@@ -126,4 +126,68 @@ export async function publicPublishedReviews(propertyId){
  }
 }
 
+async function getLiteDb(){
+ const [appAPI,fsAPI]=await Promise.all([
+  import(SDK+'firebase-app.js'),
+  import(SDK+'firebase-firestore-lite.js')
+ ]);
+ const name='ravy-public-read';
+ const app=appAPI.getApps().find(x=>x.name===name)??appAPI.initializeApp(PUBLIC_CONFIG,name);
+ return {db:fsAPI.getFirestore(app),fsAPI};
+}
 
+export async function publicCuratedPlaces(city=''){
+ try{
+  const {db,fsAPI}=await getLiteDb();
+  const parts=[fsAPI.where('approved','==',true),fsAPI.limit(100)];
+  if(city&&activeCities.has(city))parts.unshift(fsAPI.where('city','==',city));
+  const snap=await fsAPI.getDocs(fsAPI.query(fsAPI.collection(db,'ravyCuratedPlaces'),...parts));
+  return snap.docs.map(d=>{
+   const raw=d.data()||{};
+   return {
+    placeId:d.id,
+    googlePlaceId:value(raw.googlePlaceId,200),
+    name:value(raw.name,140),
+    category:value(raw.category,40)||'other',
+    city:value(raw.city,40),
+    locality:value(raw.locality,120),
+    address:value(raw.address,320),
+    lat:typeof raw.lat==='number'&&Number.isFinite(raw.lat)?raw.lat:null,
+    lng:typeof raw.lng==='number'&&Number.isFinite(raw.lng)?raw.lng:null,
+    summary:value(raw.summary,600),
+    tags:Array.isArray(raw.tags)?raw.tags.slice(0,10).map(t=>value(t,40)).filter(Boolean):[],
+    approved:true,
+   };
+  }).filter(p=>p.name);
+ }catch{
+  return [];
+ }
+}
+
+export async function publicApprovedDeals(city=''){
+ try{
+  const {db,fsAPI}=await getLiteDb();
+  const parts=[fsAPI.where('approved','==',true),fsAPI.limit(100)];
+  if(city&&activeCities.has(city))parts.unshift(fsAPI.where('city','==',city));
+  const snap=await fsAPI.getDocs(fsAPI.query(fsAPI.collection(db,'ravyDeals'),...parts));
+  return snap.docs.map(d=>{
+   const raw=d.data()||{};
+   return {
+    dealId:d.id,
+    title:value(raw.title,140),
+    partnerName:value(raw.partnerName,140),
+    category:value(raw.category,60),
+    city:value(raw.city,40),
+    locality:value(raw.locality,120),
+    discountLabel:value(raw.discountLabel,80),
+    description:value(raw.description,800),
+    terms:value(raw.terms,800),
+    validUntil:value(raw.validUntil,40),
+    googlePlaceId:value(raw.googlePlaceId,200),
+    approved:true,
+   };
+  }).filter(item=>item.title&&item.partnerName);
+ }catch{
+  return [];
+ }
+}

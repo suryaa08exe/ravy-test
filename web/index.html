@@ -12,6 +12,7 @@
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
  <link rel="stylesheet" href="/style.css">
  <script type="module" src="/app.js"></script>
+ <script type="module" src="/explore-preview.js"></script>
 </head>
 <body data-owner-portal="on">
  <a class="skip" href="#explore">Skip to listings</a>
@@ -19,7 +20,7 @@
   <div class="wrap headinner">
    <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
    <nav aria-label="Main navigation">
-    <a href="#explore">Explore</a>
+    <a href="/explore">Explore</a>
     <a href="#housing">Accommodation</a>
     <a href="#food">Food &amp; Mess</a>
     <a href="#events">Events</a>
@@ -225,6 +226,53 @@
       </div>
       <div id="events-results" class="list events-grid"></div>
      </section>
+    </div>
+   </div>
+  </section>
+
+  <section class="wrap band exp-home-band" id="explore-around" aria-labelledby="explore-around-title">
+   <div class="band-head exp-home-head">
+    <div>
+     <p class="eyebrow">RAVY Explore</p>
+     <h2 id="explore-around-title">Explore Around You</h2>
+     <p class="exp-home-sub">Discover cafes, gyms, libraries, hospitals, transit, and essentials around your college or hostel.</p>
+    </div>
+    <div class="actions">
+     <button id="home-use-location" type="button" class="outline btn-with-icon"><span data-icon="locate"></span><span>Use my location</span></button>
+     <a class="primary btn-with-icon" href="/explore"><span data-icon="map"></span><span>Explore Map</span></a>
+    </div>
+   </div>
+
+   <div class="exp-home-grid">
+    <div class="exp-home-controls">
+     <form id="home-explore-form" class="exp-home-search" method="post" action="/explore">
+      <span data-icon="search"></span>
+      <input id="home-explore-query" type="search" maxlength="120" placeholder="Search area, college, or landmark…" aria-label="Search location for RAVY Explore">
+      <button type="submit" class="primary">Search</button>
+     </form>
+     <div class="exp-home-chips" aria-label="Popular nearby categories">
+      <a class="exp-chip" href="/explore?cat=food"><span data-icon="utensils" data-icon-size="15"></span><span>Food &amp; Cafes</span></a>
+      <a class="exp-chip" href="/explore?cat=fitness"><span data-icon="dumbbell" data-icon-size="15"></span><span>Gyms &amp; Fitness</span></a>
+      <a class="exp-chip" href="/explore?cat=study"><span data-icon="bookOpen" data-icon-size="15"></span><span>Study Spaces</span></a>
+      <a class="exp-chip" href="/explore?cat=healthcare"><span data-icon="heartPulse" data-icon-size="15"></span><span>Healthcare</span></a>
+      <a class="exp-chip" href="/explore?cat=transport"><span data-icon="train" data-icon-size="15"></span><span>Transport</span></a>
+      <a class="exp-chip" href="/explore?cat=shopping"><span data-icon="shoppingBag" data-icon-size="15"></span><span>Essentials</span></a>
+     </div>
+     <p id="home-explore-status" class="exp-home-status" role="status">Tap “Use my location” to preview real nearby places, or open the full map to search any campus.</p>
+     <div id="home-nearby-previews" class="exp-home-previews" aria-live="polite"></div>
+    </div>
+
+    <div class="exp-home-map-card">
+     <div id="home-map-preview" class="exp-home-map" aria-label="Interactive student discovery map preview">
+      <div class="exp-map-fallback">
+       <span data-icon="map" data-icon-size="28"></span>
+       <p>Interactive campus map loads when scrolled into view.</p>
+      </div>
+     </div>
+     <div class="exp-home-map-foot">
+      <span id="home-map-caption">Centered on Navi Mumbai (Kharghar)</span>
+      <a href="/explore">Open full map</a>
+     </div>
     </div>
    </div>
   </section>

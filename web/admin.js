@@ -104,6 +104,18 @@ const views = {
     search: 'Listing, reason or reporter email',
     states: ['open', 'reviewing', 'resolved', 'dismissed'],
   },
+  curatedPlaces: {
+    kicker: 'RAVY EXPLORE CURATION',
+    title: 'Student hotspots',
+    search: 'Name, locality, city or category',
+    states: ['approved', 'draft'],
+  },
+  deals: {
+    kicker: 'RAVY EXPLORE OFFERS',
+    title: 'Student deals',
+    search: 'Title, partner, locality or city',
+    states: ['approved', 'draft'],
+  },
   analytics: {
     kicker: 'LIVE METRICS',
     title: 'Marketplace analytics',
@@ -469,6 +481,219 @@ function bookingCard(row) {
   return el;
 }
 
+function makeLabeledInput(labelText, type, name, value = '', required = false, placeholder = '') {
+  const lbl = tag('label', labelText);
+  const input = document.createElement(type === 'textarea' ? 'textarea' : 'input');
+  if (type !== 'textarea') input.type = type;
+  input.name = name;
+  input.value = value ?? '';
+  if (required) input.required = true;
+  if (placeholder) input.placeholder = placeholder;
+  lbl.append(input);
+  return lbl;
+}
+
+function makeLabeledSelect(labelText, name, options, value = '') {
+  const lbl = tag('label', labelText);
+  const sel = document.createElement('select');
+  sel.name = name;
+  for (const [val, text] of options) {
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = text;
+    if (String(val) === String(value)) opt.selected = true;
+    sel.append(opt);
+  }
+  lbl.append(sel);
+  return lbl;
+}
+
+function hotspotCard(row) {
+  const el = tag('article', null, 'admin-result');
+  const content = tag('div');
+  content.append(
+    badge(row.approved ? 'approved' : 'draft'),
+    tag('h3', row.name || 'Hotspot'),
+    tag('p', [label(row.city), row.locality, row.category].filter(Boolean).join(' · '), 'admin-meta')
+  );
+  if (row.summary) content.append(tag('p', row.summary, 'admin-copy'));
+  const actions = tag('div', null, 'admin-actions');
+  const toggleBtn = control(row.approved ? 'Unpublish' : 'Approve & publish', async () => {
+    toggleBtn.disabled = true;
+    try {
+      await db.adminSaveCuratedPlace({ ...row, approved: !row.approved });
+      message(ui.message, row.approved ? 'Hotspot moved to draft.' : 'Hotspot approved and published.', 'success');
+      await loadPage(true, true);
+    } catch {
+      message(ui.message, 'Could not update hotspot.', 'error');
+      toggleBtn.disabled = false;
+    }
+  });
+  const delBtn = control('Delete', async () => {
+    delBtn.disabled = true;
+    try {
+      await db.adminDeleteCuratedPlace(row.placeId || row.id);
+      message(ui.message, 'Hotspot deleted.', 'success');
+      await loadPage(true, true);
+    } catch {
+      message(ui.message, 'Could not delete hotspot.', 'error');
+      delBtn.disabled = false;
+    }
+  });
+  actions.append(toggleBtn, delBtn);
+  el.append(content, actions);
+  return el;
+}
+
+function dealCard(row) {
+  const el = tag('article', null, 'admin-result');
+  const content = tag('div');
+  content.append(
+    badge(row.approved ? 'approved' : 'draft'),
+    tag('h3', `${row.title || 'Offer'}${row.discountLabel ? ` · ${row.discountLabel}` : ''}`),
+    tag('p', [row.partnerName, label(row.city), row.locality, row.validUntil ? `Until ${row.validUntil}` : ''].filter(Boolean).join(' · '), 'admin-meta')
+  );
+  if (row.description) content.append(tag('p', row.description, 'admin-copy'));
+  const actions = tag('div', null, 'admin-actions');
+  const toggleBtn = control(row.approved ? 'Unpublish' : 'Approve & publish', async () => {
+    toggleBtn.disabled = true;
+    try {
+      await db.adminSaveDeal({ ...row, approved: !row.approved });
+      message(ui.message, row.approved ? 'Deal moved to draft.' : 'Deal approved and published.', 'success');
+      await loadPage(true, true);
+    } catch {
+      message(ui.message, 'Could not update deal.', 'error');
+      toggleBtn.disabled = false;
+    }
+  });
+  const delBtn = control('Delete', async () => {
+    delBtn.disabled = true;
+    try {
+      await db.adminDeleteDeal(row.dealId || row.id);
+      message(ui.message, 'Deal deleted.', 'success');
+      await loadPage(true, true);
+    } catch {
+      message(ui.message, 'Could not delete deal.', 'error');
+      delBtn.disabled = false;
+    }
+  });
+  actions.append(toggleBtn, delBtn);
+  el.append(content, actions);
+  return el;
+}
+
+function buildHotspotForm() {
+  const form = tag('form', null, 'admin-result');
+  form.method = 'post';
+  const heading = tag('h3', 'Add curated student hotspot');
+  const fields = tag('div', null, 'admin-facts');
+  fields.append(
+    makeLabeledInput('Name', 'text', 'name', '', true, 'e.g., Central Library Reading Room'),
+    makeLabeledSelect('City', 'city', [
+      ['navi-mumbai', 'Navi Mumbai'], ['mumbai', 'Mumbai'], ['pune', 'Pune'], ['bengaluru', 'Bengaluru'], ['delhi', 'Delhi'],
+    ], 'navi-mumbai'),
+    makeLabeledSelect('Category', 'category', [
+      ['food', 'Food & Cafes'], ['fitness', 'Gyms & Fitness'], ['study', 'Study Spaces'],
+      ['entertainment', 'Entertainment'], ['shopping', 'Shopping & Essentials'], ['sports', 'Sports & Recreation'],
+      ['healthcare', 'Healthcare'], ['transport', 'Transport'], ['services', 'Personal Services'], ['other', 'Other'],
+    ], 'study'),
+    makeLabeledInput('Locality', 'text', 'locality', '', false, 'e.g., Kharghar'),
+    makeLabeledInput('Address', 'text', 'address', '', false, 'Street / sector'),
+    makeLabeledInput('Google Place ID (optional)', 'text', 'googlePlaceId', '', false, 'ChIJ...'),
+    makeLabeledInput('Latitude (optional)', 'number', 'lat', '', false, '19.0473'),
+    makeLabeledInput('Longitude (optional)', 'number', 'lng', '', false, '73.0699'),
+    makeLabeledInput('Summary', 'textarea', 'summary', '', false, 'Why students recommend this place')
+  );
+  const approveLbl = tag('label', ' Publish immediately to RAVY Explore');
+  const approveChk = document.createElement('input');
+  approveChk.type = 'checkbox';
+  approveChk.name = 'approved';
+  approveLbl.prepend(approveChk);
+  const submit = tag('button', 'Save hotspot', 'primary');
+  submit.type = 'submit';
+  form.append(heading, fields, approveLbl, submit);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    submit.disabled = true;
+    try {
+      const fd = new FormData(form);
+      await db.adminSaveCuratedPlace({
+        name: String(fd.get('name') || ''),
+        city: String(fd.get('city') || 'navi-mumbai'),
+        category: String(fd.get('category') || 'other'),
+        locality: String(fd.get('locality') || ''),
+        address: String(fd.get('address') || ''),
+        googlePlaceId: String(fd.get('googlePlaceId') || ''),
+        lat: fd.get('lat') ? Number(fd.get('lat')) : null,
+        lng: fd.get('lng') ? Number(fd.get('lng')) : null,
+        summary: String(fd.get('summary') || ''),
+        approved: Boolean(fd.get('approved')),
+      });
+      form.reset();
+      message(ui.message, 'Student hotspot saved.', 'success');
+      await loadPage(true, true);
+    } catch (err) {
+      message(ui.message, err?.message || 'Could not save hotspot.', 'error');
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  return form;
+}
+
+function buildDealForm() {
+  const form = tag('form', null, 'admin-result');
+  form.method = 'post';
+  const heading = tag('h3', 'Add approved student deal');
+  const fields = tag('div', null, 'admin-facts');
+  fields.append(
+    makeLabeledInput('Deal title', 'text', 'title', '', true, 'e.g., 15% off student membership'),
+    makeLabeledInput('Partner name', 'text', 'partnerName', '', true, 'Business name'),
+    makeLabeledSelect('City', 'city', [
+      ['navi-mumbai', 'Navi Mumbai'], ['mumbai', 'Mumbai'], ['pune', 'Pune'], ['bengaluru', 'Bengaluru'], ['delhi', 'Delhi'],
+    ], 'navi-mumbai'),
+    makeLabeledInput('Locality', 'text', 'locality', '', false, 'e.g., Vashi'),
+    makeLabeledInput('Discount badge', 'text', 'discountLabel', '', false, 'e.g., 15% OFF'),
+    makeLabeledInput('Valid until', 'text', 'validUntil', '', false, 'e.g., 2026-06-30'),
+    makeLabeledInput('Description', 'textarea', 'description', '', false, 'Offer details'),
+    makeLabeledInput('Terms', 'textarea', 'terms', '', false, 'Valid college ID required')
+  );
+  const approveLbl = tag('label', ' Publish immediately to RAVY Explore');
+  const approveChk = document.createElement('input');
+  approveChk.type = 'checkbox';
+  approveChk.name = 'approved';
+  approveLbl.prepend(approveChk);
+  const submit = tag('button', 'Save deal', 'primary');
+  submit.type = 'submit';
+  form.append(heading, fields, approveLbl, submit);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    submit.disabled = true;
+    try {
+      const fd = new FormData(form);
+      await db.adminSaveDeal({
+        title: String(fd.get('title') || ''),
+        partnerName: String(fd.get('partnerName') || ''),
+        city: String(fd.get('city') || 'navi-mumbai'),
+        locality: String(fd.get('locality') || ''),
+        discountLabel: String(fd.get('discountLabel') || ''),
+        validUntil: String(fd.get('validUntil') || ''),
+        description: String(fd.get('description') || ''),
+        terms: String(fd.get('terms') || ''),
+        approved: Boolean(fd.get('approved')),
+      });
+      form.reset();
+      message(ui.message, 'Student deal saved.', 'success');
+      await loadPage(true, true);
+    } catch (err) {
+      message(ui.message, err?.message || 'Could not save deal.', 'error');
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  return form;
+}
+
 function enquiryCard(row, business) {
   const el = tag('article', null, 'admin-result');
   const content = tag('div');
@@ -826,11 +1051,16 @@ async function loadPage(verified = false, keepMessage = false) {
       if (requestedView === 'reports') return reportCard(row);
       if (requestedView === 'reviews') return reviewCard(row);
       if (requestedView === 'reviewReports') return reviewReportCard(row);
+      if (requestedView === 'curatedPlaces') return hotspotCard(row);
+      if (requestedView === 'deals') return dealCard(row);
       if (requestedView === 'auditLogs') return auditCard(row);
       return enquiryCard(row, businesses.get(row.listing_id));
     });
 
-    ui.results.replaceChildren(...(cards.length ? cards : [tag('p', 'No records match this view yet.', 'admin-empty')]));
+    const prefix = [];
+    if (requestedView === 'curatedPlaces') prefix.push(buildHotspotForm());
+    if (requestedView === 'deals') prefix.push(buildDealForm());
+    ui.results.replaceChildren(...prefix, ...(cards.length ? cards : [tag('p', 'No records match this view yet.', 'admin-empty')]));
     ui.previous.disabled = requestedPage === 0;
     ui.next.disabled = !next;
     ui.pager.hidden = ui.previous.disabled && ui.next.disabled;
