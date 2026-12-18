@@ -1,6 +1,6 @@
 import {copyFile,mkdir,readdir,readFile,rm,writeFile} from 'node:fs/promises';
-const entries=['index.html','colleges.html','student.html','owners.html','admin.html'];
-const files=(await readdir('web')).filter(p=>p!=='supabase-sdk.js'&&/^[a-zA-Z0-9_.-]+\.(?:js|mjs|css|svg|webp|png|woff2)$/.test(p)).sort();
+const entries=['index.html','listing.html','colleges.html','student.html','owners.html','admin.html'];
+const files=(await readdir('web')).filter(p=>p!=='supabase-sdk.js'&&/^[a-zA-Z0-9_.-]+\.(?:js|mjs|css|svg|webp|png|jpg|jpeg|woff2)$/.test(p)).sort();
 await rm('public-build',{recursive:true,force:true});
 await mkdir('public-build',{recursive:true});
 await mkdir('dist/server',{recursive:true});

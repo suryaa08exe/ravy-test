@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#120b09">
+ <meta name="description" content="View listing details, room pricing, Amenities & Facilities, rules, and request a booking or enquiry centrally through RAVY.">
+ <title>Listing Details | RAVY</title>
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+ <link rel="stylesheet" href="/style.css">
+ <script type="module" src="/listing.js"></script>
+</head>
+<body data-owner-portal="on">
+ <a class="skip" href="#listing-root">Skip to listing details</a>
+ <header class="sitehead">
+  <div class="wrap headinner">
+   <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
+   <nav aria-label="Main navigation">
+    <a href="/#explore">Explore</a>
+    <a href="/#housing">Accommodation</a>
+    <a href="/#food">Food &amp; Mess</a>
+    <a href="/#events">Events</a>
+    <a href="/colleges">Colleges</a>
+   </nav>
+   <div class="head-actions">
+    <a class="head-owner" href="/list-your-business">List your business</a>
+    <button id="account" type="button" class="outline">Account</button>
+   </div>
+  </div>
+ </header>
+
+ <main class="wrap listing-page" id="listing-root">
+  <p class="portal-loading" id="listing-loading">Loading listing details…</p>
+  <div id="listing-not-found" class="empty" hidden>
+   <h1>Listing not found</h1>
+   <p>This listing may have been removed or is awaiting review.</p>
+   <p><a class="primary" href="/#explore">Back to marketplace</a></p>
+  </div>
+  <article id="listing-content" hidden>
+   <nav class="listing-crumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-hidden="true">/</span>
+    <a id="crumb-city" href="/#explore">Marketplace</a>
+    <span aria-hidden="true">/</span>
+    <span id="crumb-title">Listing</span>
+   </nav>
+
+   <div class="listing-detail-grid">
+    <div>
+     <div class="listing-gallery-main" id="gallery-main"></div>
+     <div class="listing-gallery-thumbs" id="gallery-thumbs" aria-label="Gallery photos"></div>
+
+     <header class="listing-header-block">
+      <div class="mkt-meta-line">
+       <span id="detail-kind"></span>
+       <span class="mkt-status" id="detail-availability"></span>
+      </div>
+      <h1 id="detail-title"></h1>
+      <div class="listing-meta-strip">
+       <span><span data-icon="mapPin"></span><span id="detail-area"></span></span>
+       <span id="detail-ref-wrap"><span data-icon="hash"></span><span id="detail-ref" class="tabular"></span></span>
+       <span id="detail-updated-wrap" hidden><span data-icon="clock"></span><span id="detail-updated" class="tabular"></span></span>
+      </div>
+      <p id="detail-test-note" class="listing-notice" hidden>This is a sample test listing for preview and testing purposes. It is not a real bookable property.</p>
+      <p id="detail-summary"></p>
+     </header>
+
+     <section class="listing-section" id="section-amenities">
+      <h2>Amenities &amp; Facilities</h2>
+      <ul class="amenities-grid-v2" id="detail-amenities"></ul>
+      <ul class="amenities-notes-list" id="detail-amenity-notes" hidden></ul>
+     </section>
+
+     <section class="listing-section" id="section-pricing">
+      <h2>Room types, pricing &amp; terms</h2>
+      <dl class="listing-facts" id="detail-terms"></dl>
+     </section>
+
+     <section class="listing-section" id="section-food" hidden>
+      <h2>Food &amp; meal information</h2>
+      <p id="detail-food"></p>
+     </section>
+
+     <section class="listing-section" id="section-rules" hidden>
+      <h2>Rules &amp; policies</h2>
+      <ul class="amenities-notes-list" id="detail-rules"></ul>
+     </section>
+
+     <section class="listing-section" id="section-location">
+      <h2>Location &amp; nearby colleges</h2>
+      <p id="detail-address"></p>
+      <p id="detail-colleges" class="owner-form-note"></p>
+      <div class="actions">
+       <a id="detail-map-link" class="outline btn-with-icon" target="_blank" rel="noopener noreferrer"><span data-icon="mapPin"></span><span>Open on Google Maps</span></a>
+       <button id="detail-report-btn" type="button" class="plain btn-with-icon"><span data-icon="flag"></span><span>Report this listing</span></button>
+      </div>
+     </section>
+    </div>
+
+    <aside class="listing-action-panel" aria-label="Booking and enquiry">
+     <div class="listing-price-head">
+      <div class="listing-price-big" id="panel-price"></div>
+      <div class="listing-panel-actions">
+       <button id="panel-compare" type="button" class="outline btn-with-icon" aria-pressed="false"><span data-icon="scale"></span><span>Compare</span></button>
+       <button id="panel-save" type="button" class="outline btn-with-icon" aria-pressed="false"><span data-icon="bookmark"></span><span>Save</span></button>
+      </div>
+     </div>
+
+     <p id="panel-auth-hint" class="listing-notice">Sign in with your student account to submit a booking request or enquiry.</p>
+
+     <div class="listing-form-tabs" role="tablist" aria-label="Request type">
+      <button type="button" class="listing-form-tab" id="tab-booking" aria-pressed="true">Request Booking</button>
+      <button type="button" class="listing-form-tab" id="tab-enquiry" aria-pressed="false">Send Enquiry</button>
+     </div>
+
+     <p id="panel-status" class="listing-notice" role="status" hidden></p>
+
+     <form id="booking-form" class="listing-req-form" method="post">
+      <label>Room / Plan option<select id="bk-room"><option value="">Standard / Flexible</option></select></label>
+      <label>Preferred move-in / start date<input id="bk-date" type="date"></label>
+      <label>Your contact number (kept private with RAVY)<input id="bk-phone" type="tel" maxlength="20" placeholder="+91 98xxxxxxxx"></label>
+      <label>Message or questions<textarea id="bk-message" maxlength="1000" placeholder="Preferred sharing type, arrival window, or anything RAVY should confirm…"></textarea></label>
+      <button id="bk-submit" type="submit" class="primary">Submit booking request</button>
+     </form>
+
+     <form id="enquiry-form" class="listing-req-form" method="post" hidden>
+      <label>Topic<select id="enq-subject"><option value="Availability & pricing">Availability &amp; pricing</option><option value="Visit / inspection">Schedule a visit</option><option value="Meals & timings">Meals &amp; timings</option><option value="Rules & deposit">Rules &amp; deposit</option><option value="Other question">Other question</option></select></label>
+      <label>Your contact number (optional, private)<input id="enq-phone" type="tel" maxlength="20" placeholder="+91 98xxxxxxxx"></label>
+      <label>Your question<textarea id="enq-message" maxlength="1200" required placeholder="Ask about availability, deposit terms, food menu, or anything else…"></textarea></label>
+      <button id="enq-submit" type="submit" class="primary">Send enquiry</button>
+     </form>
+
+     <p class="listing-privacy-note">RAVY coordinates availability and bookings with the owner on your behalf. Direct owner phone numbers and personal contacts are never exposed on the marketplace.</p>
+    </aside>
+   </div>
+  </article>
+ </main>
+
+ <footer class="wrap sitefoot-grid">
+  <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY" decoding="async"></a>
+  <p>Student life. Simplified. Independent marketplace for Navi Mumbai, Mumbai, Pune, Bengaluru &amp; Delhi.</p>
+  <nav class="foot-links" aria-label="Footer navigation">
+   <a href="/colleges">Colleges</a>
+   <a href="/student">Student Portal</a>
+   <a href="/list-your-business">Owner Portal</a>
+  </nav>
+ </footer>
+
+ <dialog id="report-dialog" aria-labelledby="report-title">
+  <h2 id="report-title">Report this listing</h2>
+  <p class="owner-form-note">Help keep RAVY accurate and safe. Our team reviews every report.</p>
+  <form id="report-form" class="listing-req-form" method="post">
+   <label>Reason<select id="report-reason" required><option value="">Choose a reason</option><option value="Incorrect pricing or details">Incorrect pricing or details</option><option value="Listing unavailable or closed">Listing unavailable or closed</option><option value="Misleading photos or description">Misleading photos or description</option><option value="Suspected fraud or scam">Suspected fraud or scam</option><option value="Other issue">Other issue</option></select></label>
+   <label>Additional details<textarea id="report-details" maxlength="1200" placeholder="Share what looked wrong or outdated…"></textarea></label>
+   <p id="report-status" class="listing-notice" role="status" hidden></p>
+   <div class="actions">
+    <button type="submit" class="primary">Submit report</button>
+    <button type="button" class="outline" id="report-cancel">Cancel</button>
+   </div>
+  </form>
+ </dialog>
+
+ <dialog id="account-dialog" aria-labelledby="account-title">
+  <h2 id="account-title">Your RAVY account</h2>
+  <p id="account-message">Sign in with your student account to save listings and submit requests.</p>
+  <p id="auth-status" role="status"></p>
+  <div id="account-options"></div>
+  <form method="dialog"><button class="outline">Close</button></form>
+ </dialog>
+</body>
+</html>

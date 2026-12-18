@@ -257,8 +257,12 @@ service cloud.firestore {
     }
 
     function listingShape(d, id) {
-      return exactly(d, ['id','owner_id','business_name','category','city','locality',
+      return d.keys().hasAll(['id','owner_id','business_name','category','city','locality',
         'address','price_inr','price_unit','amenities','description','availability',
+        'status','review_note','photo_paths','updated_at','created_at']) &&
+        d.keys().hasOnly(['id','owner_id','business_name','category','city','locality',
+        'address','price_inr','price_unit','deposit_inr','nearby_colleges','rules','meta',
+        'amenities','description','availability','active',
         'status','review_note','photo_paths','updated_at','created_at']) &&
         uuid(id) && d.id == id && text(d.owner_id, 1, 128) &&
         text(d.business_name, 2, 120) &&
@@ -267,18 +271,26 @@ service cloud.firestore {
         text(d.locality, 2, 120) && text(d.address, 5, 300) &&
         d.price_inr is number && d.price_inr >= 0 && d.price_inr <= 10000000 &&
         d.price_unit in ['per_month','per_meal','per_day','per_service'] &&
+        (!('deposit_inr' in d) || d.deposit_inr == null || (d.deposit_inr is number && d.deposit_inr >= 0 && d.deposit_inr <= 10000000)) &&
+        (!('nearby_colleges' in d) || text(d.nearby_colleges, 0, 240)) &&
+        (!('rules' in d) || text(d.rules, 0, 1500)) &&
+        (!('meta' in d) || (d.meta is map && d.meta.size() <= 20)) &&
+        (!('active' in d) || d.active is bool) &&
         amenitiesAreSafe(d.amenities) && text(d.description, 10, 2000) &&
         d.availability in ['ask','available','limited','unavailable'] &&
-        d.status in ['pending','approved','rejected','changes_requested'] &&
+        d.status in ['pending','approved','rejected','changes_requested','suspended'] &&
         (d.review_note == null || text(d.review_note, 1, 1500)) &&
         photoPaths(d.photo_paths, d.owner_id, id) &&
         d.created_at is timestamp && d.updated_at == request.time;
     }
 
     function exactPublicProjection(pub, listing) {
-      return exactly(pub, ['id','business_name','category','city','locality',
+      return pub.keys().hasAll(['id','business_name','category','city','locality',
         'address','price_inr','price_unit','amenities','description','availability',
         'photo_paths','updated_at']) &&
+        pub.keys().hasOnly(['id','business_name','category','city','locality',
+        'address','price_inr','price_unit','deposit_inr','nearby_colleges','rules','meta',
+        'amenities','description','availability','photo_paths','updated_at']) &&
         pub.id == listing.id && pub.business_name == listing.business_name &&
         pub.category == listing.category && pub.city == listing.city &&
         pub.locality == listing.locality && pub.address == listing.address &&
@@ -289,10 +301,86 @@ service cloud.firestore {
     }
 
     function publicationMatches(id, draft) {
-      return draft.status == 'approved'
+      return draft.status == 'approved' && draft.get('active', true) == true
         ? existsAfter(publicPath(id)) &&
           exactPublicProjection(getAfter(publicPath(id)).data, draft)
         : !existsAfter(publicPath(id));
+    }
+
+    function bookingRequestCreateShape(d) {
+      return d.keys().hasAll(['studentId','studentName','studentEmail','listingId','listingTitle','refCode','status','createdAt','updatedAt']) &&
+        d.keys().hasOnly(['studentId','studentName','studentEmail','studentPhone','listingId','listingTitle','listingCity','listingCategory','ownerId','roomType','moveInDate','message','refCode','status','statusNote','statusHistory','assignedTo','createdAt','updatedAt']) &&
+        d.studentId == request.auth.uid &&
+        text(d.studentName, 1, 100) &&
+        text(d.studentEmail, 3, 254) &&
+        (!('studentPhone' in d) || d.studentPhone == '' || text(d.studentPhone, 7, 20)) &&
+        text(d.listingId, 1, 128) &&
+        text(d.listingTitle, 1, 160) &&
+        (!('listingCity' in d) || text(d.listingCity, 0, 40)) &&
+        (!('listingCategory' in d) || text(d.listingCategory, 0, 40)) &&
+        (!('ownerId' in d) || text(d.ownerId, 0, 128)) &&
+        (!('roomType' in d) || text(d.roomType, 0, 120)) &&
+        (!('moveInDate' in d) || text(d.moveInDate, 0, 40)) &&
+        (!('message' in d) || text(d.message, 0, 1500)) &&
+        text(d.refCode, 4, 40) &&
+        d.status == 'pending' &&
+        (!('statusNote' in d) || text(d.statusNote, 0, 1000)) &&
+        (!('assignedTo' in d) || text(d.assignedTo, 0, 254)) &&
+        (!('statusHistory' in d) || (d.statusHistory is list && d.statusHistory.size() <= 40)) &&
+        d.createdAt == request.time && d.updatedAt == request.time;
+    }
+
+    function enquiryCreateShape(d) {
+      return d.keys().hasAll(['studentId','studentName','studentEmail','listingId','listingTitle','message','refCode','status','createdAt','updatedAt']) &&
+        d.keys().hasOnly(['studentId','studentName','studentEmail','studentPhone','listingId','listingTitle','listingCity','listingCategory','ownerId','subject','message','refCode','status','statusNote','statusHistory','assignedTo','forwardedToOwner','createdAt','updatedAt']) &&
+        d.studentId == request.auth.uid &&
+        text(d.studentName, 1, 100) &&
+        text(d.studentEmail, 3, 254) &&
+        (!('studentPhone' in d) || d.studentPhone == '' || text(d.studentPhone, 7, 20)) &&
+        text(d.listingId, 1, 128) &&
+        text(d.listingTitle, 1, 160) &&
+        (!('listingCity' in d) || text(d.listingCity, 0, 40)) &&
+        (!('listingCategory' in d) || text(d.listingCategory, 0, 40)) &&
+        (!('ownerId' in d) || text(d.ownerId, 0, 128)) &&
+        (!('subject' in d) || text(d.subject, 0, 160)) &&
+        text(d.message, 3, 1500) &&
+        text(d.refCode, 4, 40) &&
+        d.status == 'new' &&
+        (!('statusNote' in d) || text(d.statusNote, 0, 1000)) &&
+        (!('assignedTo' in d) || text(d.assignedTo, 0, 254)) &&
+        (!('forwardedToOwner' in d) || d.forwardedToOwner is bool) &&
+        (!('statusHistory' in d) || (d.statusHistory is list && d.statusHistory.size() <= 40)) &&
+        d.createdAt == request.time && d.updatedAt == request.time;
+    }
+
+    function reportCreateShape(d) {
+      return d.keys().hasAll(['reporterId','listingId','listingTitle','reason','status','createdAt','updatedAt']) &&
+        d.keys().hasOnly(['reporterId','reporterEmail','listingId','listingTitle','reason','details','status','resolutionNote','resolvedBy','createdAt','updatedAt']) &&
+        d.reporterId == request.auth.uid &&
+        (!('reporterEmail' in d) || text(d.reporterEmail, 0, 254)) &&
+        text(d.listingId, 1, 128) &&
+        text(d.listingTitle, 1, 160) &&
+        text(d.reason, 2, 120) &&
+        (!('details' in d) || text(d.details, 0, 1500)) &&
+        d.status == 'open' &&
+        (!('resolutionNote' in d) || text(d.resolutionNote, 0, 1000)) &&
+        (!('resolvedBy' in d) || text(d.resolvedBy, 0, 254)) &&
+        d.createdAt == request.time && d.updatedAt == request.time;
+    }
+
+    function ownerEnquiryCreateShape(d) {
+      return d.keys().hasAll(['owner_id','refCode','listingTitle','summary','status','created_at','updated_at']) &&
+        d.keys().hasOnly(['owner_id','refCode','sourceType','sourceId','listingId','listingTitle','summary','status','owner_response','created_at','updated_at']) &&
+        text(d.owner_id, 1, 128) &&
+        text(d.refCode, 4, 40) &&
+        (!('sourceType' in d) || d.sourceType in ['booking','enquiry']) &&
+        (!('sourceId' in d) || text(d.sourceId, 1, 128)) &&
+        (!('listingId' in d) || text(d.listingId, 1, 128)) &&
+        text(d.listingTitle, 1, 160) &&
+        text(d.summary, 2, 1000) &&
+        d.status == 'new' &&
+        (!('owner_response' in d) || text(d.owner_response, 0, 1000)) &&
+        d.created_at == request.time && d.updated_at == request.time;
     }
 
     function publishableAfter(id, pub) {
@@ -468,12 +556,41 @@ service cloud.firestore {
 
     match /bookingRequests/{id} {
       allow read: if own(resource.data.studentId) || admin();
-      allow write: if false;
+      allow create: if verified() && isValidId(id) && bookingRequestCreateShape(request.resource.data);
+      allow update: if admin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','statusNote','assignedTo','statusHistory','updatedAt']) &&
+        request.resource.data.status in ['pending','contacted','visit_scheduled','confirmed','cancelled','completed'] &&
+        (!('statusNote' in request.resource.data) || text(request.resource.data.statusNote, 0, 1000)) &&
+        (!('assignedTo' in request.resource.data) || text(request.resource.data.assignedTo, 0, 254)) &&
+        (!('statusHistory' in request.resource.data) || (request.resource.data.statusHistory is list && request.resource.data.statusHistory.size() <= 40)) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /enquiries/{id} {
       allow read: if own(resource.data.studentId) || admin();
-      allow write: if false;
+      allow create: if verified() && isValidId(id) && enquiryCreateShape(request.resource.data);
+      allow update: if admin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','statusNote','assignedTo','forwardedToOwner','statusHistory','updatedAt']) &&
+        request.resource.data.status in ['new','assigned','owner_contacted','interested','visit_scheduled','negotiation','booked','not_converted','closed'] &&
+        (!('statusNote' in request.resource.data) || text(request.resource.data.statusNote, 0, 1000)) &&
+        (!('assignedTo' in request.resource.data) || text(request.resource.data.assignedTo, 0, 254)) &&
+        (!('forwardedToOwner' in request.resource.data) || request.resource.data.forwardedToOwner is bool) &&
+        (!('statusHistory' in request.resource.data) || (request.resource.data.statusHistory is list && request.resource.data.statusHistory.size() <= 40)) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /reports/{id} {
+      allow read: if own(resource.data.reporterId) || admin();
+      allow create: if verified() && isValidId(id) && reportCreateShape(request.resource.data);
+      allow update: if admin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','resolutionNote','resolvedBy','updatedAt']) &&
+        request.resource.data.status in ['open','reviewing','resolved','dismissed'] &&
+        (!('resolutionNote' in request.resource.data) || text(request.resource.data.resolutionNote, 0, 1000)) &&
+        (!('resolvedBy' in request.resource.data) || text(request.resource.data.resolvedBy, 0, 254)) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /ravy_owner_profiles/{id} {
@@ -498,12 +615,17 @@ service cloud.firestore {
         request.resource.data.created_at == resource.data.created_at &&
         publicationMatches(id,request.resource.data) &&
         (
-          (own(resource.data.owner_id) && request.resource.data.status == 'pending' &&
-            request.resource.data.review_note == null) ||
+          (own(resource.data.owner_id) &&
+            (
+              (request.resource.data.status == 'pending' && request.resource.data.review_note == null) ||
+              (resource.data.status == 'approved' &&
+                request.resource.data.status == 'approved' &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['availability','active','updated_at']))
+            )) ||
           (admin() && !own(resource.data.owner_id) &&
             request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['status','review_note','updated_at']) &&
-            request.resource.data.status in ['approved','rejected','changes_requested'] &&
+            request.resource.data.status in ['approved','rejected','changes_requested','suspended'] &&
             (request.resource.data.status == 'approved' ||
               text(request.resource.data.review_note, 1, 1500)))
         );
@@ -513,17 +635,26 @@ service cloud.firestore {
     match /ravy_public_listings/{id} {
       allow get: if true;
       allow list: if request.query.limit != null && request.query.limit <= 250;
-      allow create, update: if admin() && publishableAfter(id,request.resource.data);
+      allow create: if admin() && publishableAfter(id,request.resource.data);
+      allow update: if (admin() && publishableAfter(id,request.resource.data)) ||
+        (own(getAfter(listingPath(id)).data.owner_id) &&
+          getAfter(listingPath(id)).data.status == 'approved' &&
+          getAfter(listingPath(id)).data.get('active', true) == true &&
+          getAfter(listingPath(id)).data.updated_at == request.time &&
+          exactPublicProjection(request.resource.data, getAfter(listingPath(id)).data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['availability','updated_at']));
       allow delete: if verified() && stillPrivateAfter(id);
     }
 
     match /ravy_enquiries/{id} {
       allow read: if admin() || own(resource.data.owner_id);
+      allow create: if admin() && isValidId(id) && ownerEnquiryCreateShape(request.resource.data);
       allow update: if (admin() || own(resource.data.owner_id)) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updated_at']) &&
-        request.resource.data.status in ['new','contacted','closed'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','owner_response','updated_at']) &&
+        request.resource.data.status in ['new','contacted','available','unavailable','closed'] &&
+        (!('owner_response' in request.resource.data) || text(request.resource.data.owner_response, 0, 1000)) &&
         request.resource.data.updated_at == request.time;
-      allow create, delete: if false;
+      allow delete: if false;
     }
 
     match /{path=**} {

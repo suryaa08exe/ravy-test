@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#101012">
+<meta name="theme-color" content="#120b09">
 <title>RAVY | Admin dashboard</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/admin.css">
 <script type="module" src="/admin.js"></script>
@@ -77,32 +80,38 @@
    <article class="admin-kpi"><p class="eyebrow">OPEN ENQUIRIES</p><p class="admin-kpi-val" id="kpi-enquiries">0</p></article>
   </div>
 
-  <nav class="admin-tabs" aria-label="Manage RAVY">
-   <button type="button" class="outline" data-view="applications" aria-pressed="true">Owner applications</button>
-   <button type="button" class="outline" data-view="listings" aria-pressed="false">Listings</button>
-   <button type="button" class="outline" data-view="owners" aria-pressed="false">Owners</button>
-   <button type="button" class="outline" data-view="students" aria-pressed="false">Students</button>
-   <button type="button" class="outline" data-view="enquiries" aria-pressed="false">Enquiries</button>
-   <button type="button" class="outline" data-view="auditLogs" aria-pressed="false">Audit log</button>
-  </nav>
+  <div class="admin-shell">
+   <nav class="admin-tabs" aria-label="Manage RAVY">
+    <button type="button" class="outline" data-view="applications" aria-pressed="true">Owner applications</button>
+    <button type="button" class="outline" data-view="listings" aria-pressed="false">Listings</button>
+    <button type="button" class="outline" data-view="owners" aria-pressed="false">Owners</button>
+    <button type="button" class="outline" data-view="students" aria-pressed="false">Students</button>
+    <button type="button" class="outline" data-view="bookings" aria-pressed="false">Bookings</button>
+    <button type="button" class="outline" data-view="enquiries" aria-pressed="false">Enquiries</button>
+    <button type="button" class="outline" data-view="reports" aria-pressed="false">Reports</button>
+    <button type="button" class="outline" data-view="analytics" aria-pressed="false">Analytics</button>
+    <button type="button" class="outline" data-view="auditLogs" aria-pressed="false">Audit log</button>
+    <button type="button" class="outline" data-view="team" aria-pressed="false">Team &amp; Access</button>
+   </nav>
 
-  <section class="admin-panel admin-work" aria-labelledby="admin-view-title">
-   <div class="admin-viewhead">
-    <div><p class="eyebrow" id="admin-view-kicker">VERIFICATION</p><h2 id="admin-view-title">Owner applications</h2></div>
-    <button type="button" id="admin-refresh" class="outline">Refresh</button>
-   </div>
-   <form id="admin-filters" method="post">
-    <label id="admin-search-label"><span id="admin-search-caption">Business or owner name</span><input type="search" id="admin-search" maxlength="100" autocomplete="off"></label>
-    <label id="admin-status-label">Status<select id="admin-status"></select></label>
-    <button id="admin-filter-submit" type="submit" class="outline">Search</button>
-   </form>
-   <div id="admin-owner-filter" class="admin-actions" hidden><span id="admin-owner-filter-name"></span><button type="button" class="outline" id="admin-clear-owner">Show all owners</button></div>
-   <div id="admin-results" class="admin-results"></div>
-   <div id="admin-pager" class="admin-actions" hidden>
-    <button type="button" class="outline" id="admin-prev">Previous</button><button type="button" class="outline" id="admin-next">Next</button>
-    <span id="admin-page" class="admin-muted"></span>
-   </div>
-  </section>
+   <section class="admin-panel admin-work" aria-labelledby="admin-view-title">
+    <div class="admin-viewhead">
+     <div><p class="eyebrow" id="admin-view-kicker">VERIFICATION</p><h2 id="admin-view-title">Owner applications</h2></div>
+     <button type="button" id="admin-refresh" class="outline">Refresh</button>
+    </div>
+    <form id="admin-filters" method="post">
+     <label id="admin-search-label"><span id="admin-search-caption">Business or owner name</span><input type="search" id="admin-search" maxlength="100" autocomplete="off"></label>
+     <label id="admin-status-label">Status<select id="admin-status"></select></label>
+     <button id="admin-filter-submit" type="submit" class="outline">Search</button>
+    </form>
+    <div id="admin-owner-filter" class="admin-actions" hidden><span id="admin-owner-filter-name"></span><button type="button" class="outline" id="admin-clear-owner">Show all owners</button></div>
+    <div id="admin-results" class="admin-results"></div>
+    <div id="admin-pager" class="admin-actions" hidden>
+     <button type="button" class="outline" id="admin-prev">Previous</button><button type="button" class="outline" id="admin-next">Next</button>
+     <span id="admin-page" class="admin-muted"></span>
+    </div>
+   </section>
+  </div>
  </section>
 </main>
 
@@ -114,13 +123,17 @@
  <div id="admin-detail-body"></div>
  <p id="admin-detail-message" class="admin-message" role="status"></p>
  <form id="admin-review-form" class="admin-review-form" method="post" hidden>
-  <h3>Moderation decision</h3>
-  <label>Decision<select id="admin-review-status" required></select></label>
-  <label>Message to owner (visible to applicant)<textarea id="admin-review-note" rows="3" maxlength="1500"></textarea></label>
+  <h3>Moderation / workflow update</h3>
+  <label>Decision / Status<select id="admin-review-status" required></select></label>
+  <label id="admin-assigned-label" hidden>Assigned team member (optional)<input type="text" id="admin-assigned-input" maxlength="120" placeholder="e.g., team@ravy.in"></label>
+  <label>Message / status note<textarea id="admin-review-note" rows="3" maxlength="1500"></textarea></label>
   <label id="admin-internal-note-label">Internal admin notes (private to RAVY team)<textarea id="admin-internal-note" rows="2" maxlength="2000"></textarea></label>
   <p class="admin-muted">A note is required when requesting changes/more info or rejecting.</p>
   <label id="admin-review-check-label" class="admin-confirm" hidden><input type="checkbox" id="admin-review-check">I verified the submitted details and confirm this approval.</label>
-  <button class="primary" id="admin-review-submit" type="submit">Save decision</button>
+  <div class="admin-actions">
+   <button class="primary" id="admin-review-submit" type="submit">Save decision</button>
+   <button class="outline" id="admin-forward-owner-btn" type="button" hidden>Forward summary to owner</button>
+  </div>
  </form>
 </dialog>
 </body>

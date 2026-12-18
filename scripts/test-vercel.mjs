@@ -19,6 +19,12 @@ assert.match(home,/href="\/list-your-business"/);assert.match(home,/href="\/coll
 const collegesRes=await get('/colleges',active);
 assert.equal(collegesRes.status,200);
 assert.match(await collegesRes.text(),/id="college-results"/);
+assert.match(home,/Everything a student needs,<br><em>around their college\.<\/em>/);
+const listingRes=await get('/listing?id=smart-living-pg',active);
+assert.equal(listingRes.status,200);
+assert.match(listingRes.headers.get('content-security-policy'),/fonts\.googleapis\.com/);
+assert.match(await listingRes.text(),/id="booking-form"/);
+assert.equal((await get('/listing',active,'POST')).status,405);
 for(const path of [
  '/list-your-business','/owner-dashboard','/owner','/ravy-admin','/admin',
  '/student','/student/profile','/student/saved','/student/bookings',
@@ -36,9 +42,9 @@ assert.equal((await get('/support-inbox')).status,302);
 const chat=await handle(new Request(u+'/api/ravy?route=supportChat',{method:'POST',headers:{'Origin':u,'Content-Type':'application/json'},body:'{"question":"Where can I list my business?","city":"pune"}'}),active);
 assert.equal(chat.status,200);assert.match((await chat.json()).text,/create an owner account/);
 const assets=await readdir('public-build');
-assert.ok(assets.includes('app.js')&&assets.includes('colleges-page.js')&&assets.includes('student.js')&&assets.includes('colleges.js')&&assets.includes('bengaluru-colleges.js'));assert.ok(!assets.some(p=>p.endsWith('.html')||p.includes('supabase-sdk')));
+assert.ok(assets.includes('app.js')&&assets.includes('colleges-page.js')&&assets.includes('student.js')&&assets.includes('listing.js')&&assets.includes('icons.js')&&assets.includes('hero-campus.jpg')&&assets.includes('colleges.js')&&assets.includes('bengaluru-colleges.js'));assert.ok(!assets.some(p=>p.endsWith('.html')||p.includes('supabase-sdk')));
 const data=await readFile('public-build/data.js','utf8');
 assert.match(data,/Smart Living PG/);assert.match(data,/Horizon Student Hostel/);assert.match(data,/Crestline Campus Hostel/);assert.doesNotMatch(data,/(?<!\d)[6-9]\d{9}(?!\d)/);
 const appSrc=await readFile('public-build/app.js','utf8');
 assert.doesNotMatch(appSrc,/wa\.me|tel:|Call owner|WhatsApp owner/);
-console.log('Vercel adapter passed: site routes, student portal routes, rollout gate, public config, privacy headers, legacy support handoff and masked vendor contacts.');
+console.log('Vercel adapter passed: site routes, listing detail, student portal routes, rollout gate, public config, privacy headers, legacy support handoff and masked vendor contacts.');

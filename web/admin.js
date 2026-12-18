@@ -1,4 +1,5 @@
 import { client } from './portal-client.js';
+import { iconEl, resolveAmenities } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
 const labels = {
@@ -12,8 +13,22 @@ const labels = {
   suspended: 'Suspended',
   changes_requested: 'Changes requested',
   new: 'New',
+  assigned: 'Assigned',
+  owner_contacted: 'Owner contacted',
+  interested: 'Interested',
+  visit_scheduled: 'Visit scheduled',
+  negotiation: 'Negotiation',
+  booked: 'Booked',
+  not_converted: 'Not converted',
+  confirmed: 'Confirmed',
+  cancelled: 'Cancelled',
+  completed: 'Completed',
   contacted: 'Contacted',
   closed: 'Closed',
+  open: 'Open',
+  reviewing: 'Reviewing',
+  resolved: 'Resolved',
+  dismissed: 'Dismissed',
   housing: 'PG / Hostel',
   food: 'Mess / Tiffin',
   'student-services': 'Student services',
@@ -40,7 +55,7 @@ const views = {
     kicker: 'LISTING MODERATION',
     title: 'Listing review queue',
     search: 'Business name or locality',
-    states: ['pending', 'approved', 'changes_requested', 'rejected'],
+    states: ['pending', 'approved', 'changes_requested', 'rejected', 'suspended'],
   },
   owners: {
     kicker: 'OWNER DIRECTORY',
@@ -54,15 +69,39 @@ const views = {
     search: 'Name, college, email or city',
     states: [],
   },
+  bookings: {
+    kicker: 'BOOKING OPERATIONS',
+    title: 'Booking requests',
+    search: 'Ref code, student or listing',
+    states: ['pending', 'contacted', 'visit_scheduled', 'confirmed', 'cancelled', 'completed'],
+  },
   enquiries: {
-    kicker: 'STUDENT BOOKINGS & ENQUIRIES',
-    title: 'Enquiry & booking activity',
+    kicker: 'STUDENT & OWNER ENQUIRIES',
+    title: 'Enquiry management',
+    search: 'Ref code, student or listing',
+    states: ['new', 'assigned', 'owner_contacted', 'interested', 'visit_scheduled', 'negotiation', 'booked', 'not_converted', 'closed'],
+  },
+  reports: {
+    kicker: 'TRUST & SAFETY',
+    title: 'Reports & complaints',
+    search: 'Listing, reason or reporter email',
+    states: ['open', 'reviewing', 'resolved', 'dismissed'],
+  },
+  analytics: {
+    kicker: 'LIVE METRICS',
+    title: 'Marketplace analytics',
     search: '',
-    states: ['new', 'contacted', 'closed'],
+    states: [],
   },
   auditLogs: {
     kicker: 'COMPLIANCE TRAIL',
     title: 'Admin audit logs',
+    search: '',
+    states: [],
+  },
+  team: {
+    kicker: 'ACCESS CONTROL',
+    title: 'Team & admin access',
     search: '',
     states: [],
   },
@@ -103,6 +142,9 @@ const ui = {
   note: $('admin-review-note'),
   internalNote: $('admin-internal-note'),
   internalNoteLabel: $('admin-internal-note-label'),
+  assignedLabel: $('admin-assigned-label'),
+  assignedInput: $('admin-assigned-input'),
+  forwardOwnerBtn: $('admin-forward-owner-btn'),
   checkLabel: $('admin-review-check-label'),
   check: $('admin-review-check'),
   save: $('admin-review-submit'),
@@ -162,26 +204,59 @@ function price(row) {
 }
 
 function populateDecisionOptions(kind) {
-  const options = kind === 'application'
-    ? [
-        ['', 'Choose a decision'],
-        ['under_review', 'Mark Under Review'],
-        ['more_info_required', 'Request More Information'],
-        ['approved', 'Approve Business Owner'],
-        ['rejected', 'Reject Application'],
-        ['suspended', 'Suspend Owner'],
-      ]
-    : [
-        ['', 'Choose a decision'],
-        ['approved', 'Approve and publish'],
-        ['changes_requested', 'Request changes'],
-        ['rejected', 'Reject listing'],
-      ];
+  let options = [];
+  if (kind === 'application') {
+    options = [
+      ['', 'Choose a decision'],
+      ['under_review', 'Mark Under Review'],
+      ['more_info_required', 'Request More Information'],
+      ['approved', 'Approve Business Owner'],
+      ['rejected', 'Reject Application'],
+      ['suspended', 'Suspend Owner'],
+    ];
+  } else if (kind === 'booking') {
+    options = [
+      ['pending', 'Pending'],
+      ['contacted', 'Contacted'],
+      ['visit_scheduled', 'Visit Scheduled'],
+      ['confirmed', 'Confirmed'],
+      ['cancelled', 'Cancelled'],
+      ['completed', 'Completed'],
+    ];
+  } else if (kind === 'enquiry') {
+    options = [
+      ['new', 'New'],
+      ['assigned', 'Assigned'],
+      ['owner_contacted', 'Owner Contacted'],
+      ['interested', 'Interested'],
+      ['visit_scheduled', 'Visit Scheduled'],
+      ['negotiation', 'Negotiation'],
+      ['booked', 'Booked'],
+      ['not_converted', 'Not Converted'],
+      ['closed', 'Closed'],
+    ];
+  } else if (kind === 'report') {
+    options = [
+      ['open', 'Open'],
+      ['reviewing', 'Reviewing'],
+      ['resolved', 'Resolved'],
+      ['dismissed', 'Dismissed'],
+    ];
+  } else {
+    options = [
+      ['', 'Choose a decision'],
+      ['approved', 'Approve and publish'],
+      ['changes_requested', 'Request changes'],
+      ['rejected', 'Reject listing'],
+      ['suspended', 'Suspend listing'],
+    ];
+  }
   ui.decision.replaceChildren(...options.map(([val, text]) => new Option(text, val)));
 }
 
 function refreshDetailForm() {
-  const approves = ui.decision.value === 'approved';
+  const kind = currentReview?.kind || '';
+  const approves = (kind === 'application' || kind === 'listing') && ui.decision.value === 'approved';
   ui.note.required = ['rejected', 'changes_requested', 'more_info_required', 'suspended'].includes(ui.decision.value);
   ui.checkLabel.hidden = !approves;
   ui.check.required = approves;
@@ -197,6 +272,8 @@ function clearDetail() {
   ui.detailBody.replaceChildren();
   ui.review.hidden = true;
   ui.review.reset();
+  ui.assignedLabel.hidden = true;
+  ui.forwardOwnerBtn.hidden = true;
   message(ui.detailMessage);
   refreshDetailForm();
 }
@@ -352,18 +429,59 @@ function studentCard(row) {
   return el;
 }
 
+function bookingCard(row) {
+  const el = tag('article', null, 'admin-result');
+  const content = tag('div');
+  content.append(
+    badge(row.status || 'pending'),
+    tag('h3', `${row.refCode || 'BK'} · ${row.listingTitle || 'Booking'}`),
+    tag('p', [row.studentName, row.studentEmail, row.roomType, row.moveInDate].filter(Boolean).join(' · '), 'admin-meta'),
+    tag('p', 'Submitted: ' + formatDate(row.createdAt), 'admin-meta')
+  );
+  if (row.message) content.append(tag('p', row.message, 'admin-copy'));
+  const actions = tag('div', null, 'admin-actions');
+  const btn = control('Manage booking', () => openBookingDetail(row, btn));
+  actions.append(btn);
+  el.append(content, actions);
+  return el;
+}
+
 function enquiryCard(row, business) {
   const el = tag('article', null, 'admin-result');
   const content = tag('div');
-  content.append(badge(row.status || 'new'), tag('h3', business || row.listingTitle || 'Enquiry'), tag('p', formatDate(row.createdAt || row.created_at), 'admin-meta'));
-  if (row.message) content.append(tag('p', row.message, 'admin-copy'));
+  content.append(
+    badge(row.status || 'new'),
+    tag('h3', `${row.refCode || (row.sourceType === 'owner_routed' ? 'OWNER' : 'ENQ')} · ${business || row.listingTitle || 'Enquiry'}`),
+    tag('p', [row.studentName, row.assignedTo ? 'Assigned: ' + row.assignedTo : '', formatDate(row.createdAt || row.created_at)].filter(Boolean).join(' · '), 'admin-meta')
+  );
+  if (row.message || row.summary) content.append(tag('p', row.message || row.summary, 'admin-copy'));
+  if (row.owner_response) content.append(tag('p', 'Owner reply: ' + row.owner_response, 'admin-inline-note'));
   el.append(content);
-  if (business && row.listing_id) {
-    const actions = tag('div', null, 'admin-actions');
+  const actions = tag('div', null, 'admin-actions');
+  if (row.sourceType === 'student_enquiry') {
+    const btn = control('Manage enquiry', () => openEnquiryDetail(row, btn));
+    actions.append(btn);
+  } else if (business && row.listing_id) {
     const review = control('View listing', () => void openListing(row.listing_id, review));
     actions.append(review);
-    el.append(actions);
   }
+  if (actions.children.length) el.append(actions);
+  return el;
+}
+
+function reportCard(row) {
+  const el = tag('article', null, 'admin-result');
+  const content = tag('div');
+  content.append(
+    badge(row.status || 'open'),
+    tag('h3', row.listingTitle || 'Reported listing'),
+    tag('p', [row.reason, row.reporterEmail, formatDate(row.createdAt)].filter(Boolean).join(' · '), 'admin-meta')
+  );
+  if (row.details) content.append(tag('p', row.details, 'admin-copy'));
+  const actions = tag('div', null, 'admin-actions');
+  const btn = control('Review report', () => openReportDetail(row, btn));
+  actions.append(btn);
+  el.append(content, actions);
   return el;
 }
 
@@ -378,6 +496,133 @@ function auditCard(row) {
   if (row.note) content.append(tag('p', row.note, 'admin-copy'));
   el.append(content);
   return el;
+}
+
+async function renderAnalyticsView() {
+  ui.pager.hidden = true;
+  const stats = await db.adminOverviewStats();
+  const grid = tag('div', null, 'admin-analytics-grid');
+  const cards = [
+    ['Total students', stats.totalStudents ?? 0],
+    ['Approved owners', stats.approvedOwners ?? 0],
+    ['Pending owner apps', stats.pendingApplications ?? 0],
+    ['Live public listings', stats.approvedListings ?? 0],
+    ['Pending listings', stats.pendingListings ?? 0],
+    ['Active bookings', stats.activeBookings ?? 0],
+    ['Confirmed bookings', stats.confirmedBookings ?? 0],
+    ['Open enquiries', stats.newEnquiries ?? 0],
+    ['Open reports', stats.openReports ?? 0],
+  ];
+  for (const [labelText, val] of cards) {
+    const card = tag('article', null, 'admin-analytics-card');
+    card.append(tag('p', labelText.toUpperCase(), 'eyebrow'), tag('strong', String(val)));
+    grid.append(card);
+  }
+  ui.results.replaceChildren(
+    grid,
+    tag('p', 'All metrics reflect live Firestore database counts only. No simulated traffic or revenue numbers are shown.', 'admin-inline-note')
+  );
+}
+
+function renderTeamView() {
+  ui.pager.hidden = true;
+  const card = tag('div', null, 'admin-setup-card');
+  card.append(
+    tag('h3', 'How Admin Access Works'),
+    tag('p', 'Admin login is strictly gated by Firebase Authentication + Firestore security rules. Only accounts listed in one of the three sources below can open or modify data:', 'admin-muted')
+  );
+  const ol = tag('ol', null, 'admin-setup-steps');
+  ol.append(
+    tag('li', 'Firestore collection adminEmails/{lowercase-gmail} with active: true'),
+    tag('li', 'Firestore collection admins/{firebase-uid} with active: true'),
+    tag('li', 'Firebase Auth custom claim ravyAdmin: true (via scripts/firebase-admin-role.mjs)')
+  );
+  card.append(
+    ol,
+    tag('p', 'Keep the admin URL private (/ravy-admin). Never link to it from public, student, or owner navigation.', 'admin-inline-note')
+  );
+  ui.results.replaceChildren(card);
+}
+
+function openBookingDetail(row, caller) {
+  clearDetail();
+  ui.detailEyebrow.textContent = 'BOOKING REQUEST';
+  ui.detailTitle.textContent = `${row.refCode || 'BK'} · ${row.listingTitle || 'Booking'}`;
+  ui.detail.returnTarget = caller;
+  ui.detailBody.replaceChildren(badge(row.status || 'pending'));
+  facts(ui.detailBody, [
+    ['Student name', row.studentName],
+    ['Student email', row.studentEmail],
+    ['Student phone (private)', row.studentPhone],
+    ['Room / Plan', row.roomType],
+    ['Move-in date', row.moveInDate],
+    ['Assigned to', row.assignedTo],
+    ['Submitted', formatDate(row.createdAt)],
+  ]);
+  detailsText(ui.detailBody, 'Student note', row.message);
+  currentReview = { kind: 'booking', row };
+  populateDecisionOptions('booking');
+  ui.decision.value = row.status || 'pending';
+  ui.note.value = row.statusNote || '';
+  ui.assignedInput.value = row.assignedTo || '';
+  ui.assignedLabel.hidden = false;
+  ui.internalNoteLabel.hidden = true;
+  ui.forwardOwnerBtn.hidden = !row.ownerId;
+  ui.review.hidden = false;
+  if (!ui.detail.open) ui.detail.showModal();
+}
+
+function openEnquiryDetail(row, caller) {
+  clearDetail();
+  ui.detailEyebrow.textContent = 'STUDENT ENQUIRY';
+  ui.detailTitle.textContent = `${row.refCode || 'ENQ'} · ${row.listingTitle || 'Enquiry'}`;
+  ui.detail.returnTarget = caller;
+  ui.detailBody.replaceChildren(badge(row.status || 'new'));
+  facts(ui.detailBody, [
+    ['Student name', row.studentName],
+    ['Student email', row.studentEmail],
+    ['Student phone (private)', row.studentPhone],
+    ['Topic', row.subject],
+    ['Assigned to', row.assignedTo],
+    ['Forwarded to owner', row.forwardedToOwner ? 'Yes' : 'No'],
+    ['Submitted', formatDate(row.createdAt)],
+  ]);
+  detailsText(ui.detailBody, 'Message', row.message);
+  currentReview = { kind: 'enquiry', row };
+  populateDecisionOptions('enquiry');
+  ui.decision.value = row.status || 'new';
+  ui.note.value = row.statusNote || '';
+  ui.assignedInput.value = row.assignedTo || '';
+  ui.assignedLabel.hidden = false;
+  ui.internalNoteLabel.hidden = true;
+  ui.forwardOwnerBtn.hidden = !row.ownerId;
+  ui.review.hidden = false;
+  if (!ui.detail.open) ui.detail.showModal();
+}
+
+function openReportDetail(row, caller) {
+  clearDetail();
+  ui.detailEyebrow.textContent = 'LISTING REPORT';
+  ui.detailTitle.textContent = row.listingTitle || 'Report';
+  ui.detail.returnTarget = caller;
+  ui.detailBody.replaceChildren(badge(row.status || 'open'));
+  facts(ui.detailBody, [
+    ['Reason', row.reason],
+    ['Reporter email', row.reporterEmail],
+    ['Listing ID', row.listingId],
+    ['Reported at', formatDate(row.createdAt)],
+    ['Resolved by', row.resolvedBy],
+  ]);
+  detailsText(ui.detailBody, 'Report details', row.details);
+  currentReview = { kind: 'report', row };
+  populateDecisionOptions('report');
+  ui.decision.value = row.status || 'open';
+  ui.note.value = row.resolutionNote || '';
+  ui.assignedLabel.hidden = true;
+  ui.internalNoteLabel.hidden = true;
+  ui.forwardOwnerBtn.hidden = true;
+  ui.review.hidden = false;
+  if (!ui.detail.open) ui.detail.showModal();
 }
 
 async function loadPage(verified = false, keepMessage = false) {
@@ -395,6 +640,9 @@ async function loadPage(verified = false, keepMessage = false) {
   try {
     if (!verified && !(await assertAdmin())) return;
     if (generation !== pageGeneration) return;
+    if (requestedView === 'analytics') { await renderAnalyticsView(); return; }
+    if (requestedView === 'team') { renderTeamView(); return; }
+
     const kind = requestedView === 'owners' ? 'profiles' : requestedView;
     const { rows, next, capped } = await db.adminList(kind, {
       status: requestedStatus,
@@ -422,6 +670,8 @@ async function loadPage(verified = false, keepMessage = false) {
       if (requestedView === 'listings') return listingCard(row);
       if (requestedView === 'owners') return ownerCard(row);
       if (requestedView === 'students') return studentCard(row);
+      if (requestedView === 'bookings') return bookingCard(row);
+      if (requestedView === 'reports') return reportCard(row);
       if (requestedView === 'auditLogs') return auditCard(row);
       return enquiryCard(row, businesses.get(row.listing_id));
     });
@@ -560,8 +810,43 @@ async function openListing(id, caller) {
     const row = await db.getListing(id);
     if (revision !== detailGeneration) return;
     if (!row) throw new Error('missing');
-    ui.detailBody.replaceChildren(badge(row.status));
+    ui.detailBody.replaceChildren();
     ui.detailTitle.textContent = row.business_name;
+
+    const preview = tag('section', null, 'admin-preview-card');
+    preview.setAttribute('aria-label', 'Student-facing listing preview');
+    const previewHead = tag('div', null, 'admin-actions');
+    previewHead.append(
+      badge(row.status),
+      badge(row.availability || 'ask'),
+      tag('span', label(row.category), 'admin-muted')
+    );
+    preview.append(
+      tag('p', 'STUDENT-FACING PREVIEW', 'eyebrow'),
+      previewHead,
+      tag('h3', row.business_name || 'Untitled listing'),
+      tag('p', [label(row.city), row.locality].filter(Boolean).join(' · '), 'admin-meta'),
+      tag('strong', price(row) + (row.deposit_inr != null ? ` · Deposit ${currency.format(+row.deposit_inr)}` : ''))
+    );
+    if (row.description) preview.append(tag('p', row.description, 'admin-copy'));
+
+    const resolvedAmenities = resolveAmenities([
+      ...(Array.isArray(row.amenityIds) ? row.amenityIds : []),
+      ...(Array.isArray(row.amenities) ? row.amenities : []),
+    ]);
+    if (resolvedAmenities.length) {
+      const amWrap = tag('div', null, 'admin-preview-amenities');
+      for (const item of resolvedAmenities) {
+        const chip = tag('span', null, 'admin-preview-amenity');
+        chip.append(iconEl(item.icon, 14), tag('span', item.label));
+        amWrap.append(chip);
+      }
+      preview.append(amWrap);
+    } else {
+      preview.append(tag('p', 'No structured amenities listed.', 'admin-muted'));
+    }
+    ui.detailBody.append(preview);
+
     facts(ui.detailBody, [
       ['Category', label(row.category)],
       ['Availability', label(row.availability)],
@@ -570,8 +855,6 @@ async function openListing(id, caller) {
       ['Price', price(row)],
       ['Updated', formatDate(row.updated_at)],
     ]);
-    detailsText(ui.detailBody, 'Description', row.description);
-    detailsText(ui.detailBody, 'Amenities', (row.amenities || []).join(', '));
     if (row.review_note) detailsText(ui.detailBody, 'Previous note for the owner', row.review_note);
 
     currentReview = { kind: 'listing', row };
@@ -708,6 +991,29 @@ ui.detail.addEventListener('close', () => {
 
 ui.decision.addEventListener('change', refreshDetailForm);
 
+ui.forwardOwnerBtn.addEventListener('click', async () => {
+  const target = currentReview;
+  if (!target || !target.row?.ownerId) return;
+  ui.forwardOwnerBtn.disabled = true;
+  message(ui.detailMessage, 'Forwarding safe summary to owner inbox…');
+  try {
+    await db.adminForwardEnquiryToOwner({
+      sourceType: target.kind === 'booking' ? 'booking' : 'enquiry',
+      sourceId: target.row.id,
+      ownerId: target.row.ownerId,
+      refCode: target.row.refCode || 'REF',
+      listingId: target.row.listingId || '',
+      listingTitle: target.row.listingTitle || 'Listing',
+      summary: target.row.message || target.row.roomType || 'Student request forwarded by RAVY. Please confirm availability.',
+    });
+    message(ui.detailMessage, 'Forwarded to owner inbox without exposing private student contact info.', 'success');
+  } catch {
+    message(ui.detailMessage, 'Could not forward to owner inbox right now.', 'error');
+  } finally {
+    ui.forwardOwnerBtn.disabled = false;
+  }
+});
+
 ui.review.addEventListener('submit', async (event) => {
   event.preventDefault();
   const target = currentReview;
@@ -715,41 +1021,41 @@ ui.review.addEventListener('submit', async (event) => {
   const next = ui.decision.value;
   const note = ui.note.value.trim();
   const internalNotes = ui.internalNote.value.trim();
+  const assignedTo = ui.assignedInput.value.trim();
   if (!next) return;
   if (['rejected', 'changes_requested', 'more_info_required', 'suspended'].includes(next) && !note) {
     message(ui.detailMessage, 'Add a message so the owner knows the reason for this decision.', 'error');
     ui.note.focus();
     return;
   }
-  if (next === 'approved' && !ui.check.checked) return;
+  if ((target.kind === 'application' || target.kind === 'listing') && next === 'approved' && !ui.check.checked) return;
 
   const revision = detailGeneration;
   ui.save.disabled = true;
-  message(ui.detailMessage, 'Saving decision…');
+  message(ui.detailMessage, 'Saving update…');
   try {
     if (!(await assertAdmin()) || revision !== detailGeneration) return;
     if (target.kind === 'application') {
-      await db.adminReviewOwnerApplication(target.row.id, {
-        status: next,
-        reviewNote: note,
-        internalNotes,
-      });
+      await db.adminReviewOwnerApplication(target.row.id, { status: next, reviewNote: note, internalNotes });
+    } else if (target.kind === 'booking') {
+      await db.adminUpdateBooking(target.row.id, { status: next, statusNote: note, assignedTo });
+    } else if (target.kind === 'enquiry') {
+      await db.adminUpdateEnquiry(target.row.id, { status: next, statusNote: note, assignedTo });
+    } else if (target.kind === 'report') {
+      await db.adminResolveReport(target.row.id, { status: next, resolutionNote: note });
     } else {
-      await db.adminReviewListing(target.row.id, {
-        status: next,
-        reviewNote: note,
-      });
+      await db.adminReviewListing(target.row.id, { status: next, reviewNote: note });
     }
     if (revision === detailGeneration && ui.detail.open) ui.detail.close();
     if (access === 'allowed') {
-      const name = target.row.businessName || target.row.business_name || target.row.ownerName || 'Record';
+      const name = target.row.businessName || target.row.business_name || target.row.listingTitle || target.row.refCode || 'Record';
       message(ui.message, `${label(next)}: ${name}`, 'success');
       ui.message.focus();
       await Promise.all([loadOverviewStats(), loadPage(false, true)]);
     }
   } catch {
     if (revision !== detailGeneration) return;
-    message(ui.detailMessage, 'The decision could not be saved. Verify Firestore rules are deployed and try again.', 'error');
+    message(ui.detailMessage, 'The update could not be saved. Verify Firestore rules are deployed and try again.', 'error');
   } finally {
     ui.save.disabled = false;
   }

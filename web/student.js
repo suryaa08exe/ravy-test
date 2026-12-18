@@ -1,8 +1,30 @@
 import { client } from './portal-client.js';
 import { cities, colleges, listings, events } from './data.js';
 import { directoryColleges } from './colleges.js';
+import { hydrateIcons, resolveAmenities } from './icons.js';
+import { publicListings } from './portal-marketplace.js';
 
 const $ = (id) => document.getElementById(id);
+hydrateIcons();
+const BOOKING_STATUS_LABELS = {
+  pending: 'Pending',
+  contacted: 'Contacted',
+  visit_scheduled: 'Visit Scheduled',
+  confirmed: 'Confirmed',
+  cancelled: 'Cancelled',
+  completed: 'Completed',
+};
+const ENQUIRY_STATUS_LABELS = {
+  new: 'New · Received by RAVY',
+  assigned: 'Assigned',
+  owner_contacted: 'Owner Contacted',
+  interested: 'Interested',
+  visit_scheduled: 'Visit Scheduled',
+  negotiation: 'Negotiation',
+  booked: 'Booking Confirmed',
+  not_converted: 'Not Converted',
+  closed: 'Closed',
+};
 const dateLabel = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
 
 const ROUTE_MAP = {
@@ -234,7 +256,7 @@ function buildItemCard(item, { removable = false } = {}) {
   const targetCity = item.city && item.city !== 'online' ? item.city : (profile?.city || 'navi-mumbai');
   browseLink.href = item.itemType === 'event'
     ? '/?city=' + encodeURIComponent(targetCity) + '#events'
-    : '/?city=' + encodeURIComponent(targetCity) + '&listing=' + encodeURIComponent(item.itemId || item.id);
+    : '/listing?id=' + encodeURIComponent(item.itemId || item.id);
   actions.append(browseLink);
 
   if (removable) {
@@ -331,12 +353,25 @@ function renderSaved() {
   box.replaceChildren(...filtered.map(item => buildItemCard(item, { removable: true })));
 }
 
+function renderTimeline(history = [], labels = {}) {
+  if (!Array.isArray(history) || !history.length) return null;
+  const list = make('ul', undefined, 'portal-timeline');
+  for (const step of history.slice(-6).reverse()) {
+    const li = make('li');
+    const st = labels[step.status] || String(step.status || '').replace(/_/g, ' ');
+    li.append(make('strong', st), make('span', '· ' + formatDate(step.at)));
+    if (step.note) li.append(make('span', '— ' + step.note));
+    list.append(li);
+  }
+  return list;
+}
+
 function renderBookings() {
   const box = $('bookings-list');
   if (!bookings.length) {
     box.replaceChildren(emptyState(
       'No booking requests yet',
-      'When you submit a booking request on a listing, RAVY coordinates directly with the owner and updates your status here—no private owner phone numbers needed.',
+      'When you submit a booking request on any listing page, RAVY coordinates directly with the owner and updates your status here.',
       '/#housing',
       'Explore PGs & Hostels'
     ));
@@ -345,10 +380,27 @@ function renderBookings() {
   box.replaceChildren(...bookings.map(b => {
     const card = make('article', undefined, 'portal-list-card');
     const header = make('div', undefined, 'portal-card-header');
-    header.append(make('h3', b.listingTitle || 'Booking request'), make('span', b.status || 'Submitted', 'portal-pill'));
+    const left = make('div');
+    if (b.refCode) left.append(make('p', 'Ref ' + b.refCode, 'eyebrow tabular'));
+    left.append(make('h3', b.listingTitle || 'Booking request'));
+    const pill = make('span', BOOKING_STATUS_LABELS[b.status] || b.status || 'Pending', 'portal-pill');
+    pill.dataset.state = b.status || 'pending';
+    header.append(left, pill);
     card.append(header);
-    if (b.moveInDate) card.append(make('p', 'Preferred move-in: ' + b.moveInDate));
+    const meta = [b.roomType, b.moveInDate ? 'Move-in: ' + b.moveInDate : ''].filter(Boolean).join(' · ');
+    if (meta) card.append(make('p', meta));
+    if (b.statusNote) card.append(make('p', 'Latest update: ' + b.statusNote));
+    if (b.message) card.append(make('p', 'Your note: ' + b.message, 'portal-help'));
     card.append(make('p', 'Submitted: ' + formatDate(b.createdAt), 'portal-help'));
+    const tl = renderTimeline(b.statusHistory, BOOKING_STATUS_LABELS);
+    if (tl) card.append(tl);
+    if (b.listingId) {
+      const actions = make('div', undefined, 'portal-actions');
+      const link = make('a', 'View listing', 'outline');
+      link.href = '/listing?id=' + encodeURIComponent(b.listingId);
+      actions.append(link);
+      card.append(actions);
+    }
     return card;
   }));
 }
@@ -358,7 +410,7 @@ function renderEnquiries() {
   if (!enquiries.length) {
     box.replaceChildren(emptyState(
       'No enquiries yet',
-      'Questions or availability checks submitted through RAVY appear here once sent.',
+      'Questions or availability checks submitted on any listing page appear here with full status tracking.',
       '/#explore',
       'Explore listings'
     ));
@@ -367,10 +419,25 @@ function renderEnquiries() {
   box.replaceChildren(...enquiries.map(e => {
     const card = make('article', undefined, 'portal-list-card');
     const header = make('div', undefined, 'portal-card-header');
-    header.append(make('h3', e.listingTitle || 'Enquiry'), make('span', e.status || 'Open', 'portal-pill'));
+    const left = make('div');
+    if (e.refCode) left.append(make('p', 'Ref ' + e.refCode + (e.subject ? ' · ' + e.subject : ''), 'eyebrow tabular'));
+    left.append(make('h3', e.listingTitle || 'Enquiry'));
+    const pill = make('span', ENQUIRY_STATUS_LABELS[e.status] || e.status || 'New', 'portal-pill');
+    pill.dataset.state = e.status || 'new';
+    header.append(left, pill);
     card.append(header);
     if (e.message) card.append(make('p', e.message));
+    if (e.statusNote) card.append(make('p', 'Latest update: ' + e.statusNote));
     card.append(make('p', 'Updated: ' + formatDate(e.updatedAt || e.createdAt), 'portal-help'));
+    const tl = renderTimeline(e.statusHistory, ENQUIRY_STATUS_LABELS);
+    if (tl) card.append(tl);
+    if (e.listingId) {
+      const actions = make('div', undefined, 'portal-actions');
+      const link = make('a', 'View listing', 'outline');
+      link.href = '/listing?id=' + encodeURIComponent(e.listingId);
+      actions.append(link);
+      card.append(actions);
+    }
     return card;
   }));
 }
@@ -469,12 +536,83 @@ function updateNavBadges() {
   $('nav-notifs-count').textContent = String(notifications.filter(n => !n.read).length);
 }
 
+async function renderCompare() {
+  const wrap = $('compare-table-wrap');
+  const clearBtn = $('clear-compare-btn');
+  if (!wrap) return;
+  let ids = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem('ravy.compare.v1') || '[]');
+    if (Array.isArray(raw)) ids = raw.filter(x => typeof x === 'string').slice(0, 4);
+  } catch {}
+  if (clearBtn) clearBtn.hidden = ids.length === 0;
+  if (!ids.length) {
+    wrap.replaceChildren(emptyState('Nothing to compare yet', 'Open any hostel, PG, or mess listing and click Compare to see them side by side here.', '/#explore', 'Explore listings'));
+    return;
+  }
+  let pool = [...listings];
+  if (ids.some(id => !pool.some(l => l.id === id))) {
+    const pub = await publicListings().catch(() => []);
+    pool = [...pool, ...pub];
+  }
+  const items = ids.map(id => pool.find(l => l.id === id || l.rawId === id)).filter(Boolean);
+  if (!items.length) {
+    wrap.replaceChildren(emptyState('No matching listings found', 'Your compared listings may have been removed.', '/#explore', 'Explore listings'));
+    return;
+  }
+  const table = document.createElement('table');
+  table.className = 'compare-table';
+  const thead = document.createElement('thead');
+  const hrow = document.createElement('tr');
+  hrow.append(make('th', 'Feature'));
+  for (const item of items) {
+    const th = document.createElement('th');
+    const a = make('a', item.title);
+    a.href = '/listing?id=' + encodeURIComponent(item.id);
+    const rm = make('button', 'Remove', 'plain');
+    rm.type = 'button';
+    rm.addEventListener('click', () => {
+      const next = ids.filter(x => x !== item.id);
+      try { localStorage.setItem('ravy.compare.v1', JSON.stringify(next)); } catch {}
+      renderCompare();
+    });
+    const wrapHead = make('div');
+    wrapHead.append(a, document.createElement('br'), rm);
+    th.append(wrapHead);
+    hrow.append(th);
+  }
+  thead.append(hrow);
+  const tbody = document.createElement('tbody');
+  const rows = [
+    ['Price', (it) => formatMoney(it.price, it.unit || 'month')],
+    ['Deposit', (it) => Number(it.deposit) > 0 ? '₹' + Number(it.deposit).toLocaleString('en-IN') : 'Confirm via RAVY'],
+    ['City & Area', (it) => [it.area, cityLabel(it.city)].filter(Boolean).join(', ')],
+    ['Availability', (it) => it.availability || 'Confirm via RAVY'],
+    ['Food / Meals', (it) => it.foodInfo || it.meta?.food || 'Confirm via RAVY'],
+    ['Amenities', (it) => resolveAmenities(it.amenityIds?.length ? it.amenityIds : (it.amenities || [])).map(a => a.label).join(', ') || 'None listed'],
+  ];
+  for (const [label, fn] of rows) {
+    const tr = document.createElement('tr');
+    tr.append(make('th', label));
+    for (const item of items) tr.append(make('td', fn(item), label === 'Price' || label === 'Deposit' ? 'tabular' : ''));
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+  wrap.replaceChildren(table);
+}
+
+$('clear-compare-btn')?.addEventListener('click', () => {
+  try { localStorage.setItem('ravy.compare.v1', '[]'); } catch {}
+  renderCompare();
+});
+
 function renderAllViews() {
   updateAvatarNodes();
   updateNavBadges();
   renderOverview();
   renderProfile();
   renderSaved();
+  renderCompare();
   renderBookings();
   renderEnquiries();
   renderRecentlyViewed();

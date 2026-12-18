@@ -1,108 +1,334 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101012"><meta name="description" content="RAVY is a local student marketplace for colleges, PGs, hostels, messes and events across Navi Mumbai, Mumbai, Pune, Bengaluru and Delhi."><title>RAVY | Student life in Navi Mumbai, Mumbai, Pune, Bengaluru &amp; Delhi</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
-<body data-owner-portal="on"><a class="skip" href="#explore">Skip to listings</a>
-<header class="sitehead">
- <div class="wrap headinner">
-  <a class="logo brand-logo" href="#" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
-  <nav aria-label="Main navigation"><a href="#housing">Housing</a><a href="#food">Food</a><a href="#events">Events</a><a href="/colleges">Colleges</a></nav>
-  <div class="head-actions"><a class="head-owner" href="/list-your-business">List your business</a><button id="account" type="button" class="outline">Account</button></div>
- </div>
-</header>
-<main>
-<section class="hero" aria-labelledby="hero-title">
- <div class="wrap herogrid">
-  <div class="herocopy">
-   <p class="eyebrow hero-kicker">Navi Mumbai <span>·</span> Mumbai <span>·</span> Pune <span>·</span> Bengaluru <span>·</span> Delhi</p>
-   <h1 id="hero-title">Make campus<br><em>your neighbourhood.</em></h1>
-   <p class="hero-sub">Find housing, meals and things to do near your college. Pick your city and see what’s around.</p>
-   <div class="hero-actions"><a class="primary" href="#explore">Explore your city</a><a class="outline" href="#owners">List your business</a></div>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#120b09">
+ <meta name="description" content="RAVY is a student marketplace for PGs, hostels, mess and tiffin services, student services, colleges and campus events across Navi Mumbai, Mumbai, Pune, Bengaluru and Delhi.">
+ <title>RAVY | Everything a student needs, around their college</title>
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+ <link rel="stylesheet" href="/style.css">
+ <script type="module" src="/app.js"></script>
+</head>
+<body data-owner-portal="on">
+ <a class="skip" href="#explore">Skip to listings</a>
+ <header class="sitehead">
+  <div class="wrap headinner">
+   <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
+   <nav aria-label="Main navigation">
+    <a href="#explore">Explore</a>
+    <a href="#housing">Accommodation</a>
+    <a href="#food">Food &amp; Mess</a>
+    <a href="#events">Events</a>
+    <a href="/colleges">Colleges</a>
+   </nav>
+   <div class="head-actions">
+    <a class="head-owner" href="/list-your-business">List your business</a>
+    <button id="account" type="button" class="outline">Account</button>
+   </div>
   </div>
-  <div class="campus-stage">
-   <svg class="stage-art" viewBox="0 0 1200 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-     <radialGradient id="stage-light" cx="68%" cy="29%" r="74%"><stop stop-color="#8c2e1d"/><stop offset=".44" stop-color="#401b18"/><stop offset="1" stop-color="#141418"/></radialGradient>
-     <linearGradient id="facade" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ff935e"/><stop offset="1" stop-color="#9a321d"/></linearGradient>
-     <linearGradient id="roof" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fbad80"/><stop offset="1" stop-color="#c44c2e"/></linearGradient>
-     <linearGradient id="shadow" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b64632"/><stop offset="1" stop-color="#200e18"/></linearGradient>
-     <pattern id="finegrid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#f8d0b5" stroke-opacity=".115"/></pattern>
-    </defs>
-    <path fill="url(#stage-light)" d="M0 0h1200v460H0z"/><path fill="url(#finegrid)" d="M0 0h1200v460H0z"/>
-    <g stroke="#efaa86" stroke-opacity=".24" fill="none">
-     <ellipse cx="770" cy="290" rx="342" ry="145"/><ellipse cx="770" cy="290" rx="413" ry="175"/><ellipse cx="770" cy="290" rx="474" ry="208"/>
-     <path d="M230 372 1040 5M340 460 1180 53M955 460 460 4" stroke-dasharray="4 8"/>
-     <circle cx="939" cy="116" r="84"/><circle cx="939" cy="116" r="111"/>
-    </g>
-    <circle cx="939" cy="116" r="52" fill="#eb6f4d" opacity=".66"/>
-    <g stroke="#f9a780" stroke-width="1.2" stroke-opacity=".6" stroke-linejoin="round">
-     <path fill="#66291f" d="m383 313 392-182 351 129-395 188z"/>
-     <path fill="#341a1e" d="m383 313 348 135-1 20-347-136zm348 135 395-188v19L730 468z"/>
-     <path fill="url(#roof)" d="m596 115 152-72 146 56-155 73z"/>
-     <path fill="url(#facade)" d="m596 115 143 57v195l-143-57z"/>
-     <path fill="url(#shadow)" d="m739 172 155-73v194l-155 74z"/>
-     <path fill="url(#roof)" d="m785 233 112-53 117 45-114 55z"/>
-     <path fill="url(#facade)" d="m785 233 115 47v94l-115-46z"/>
-     <path fill="url(#shadow)" d="m900 280 114-55v96l-114 53z"/>
-     <path fill="url(#roof)" d="m478 257 96-46 106 40-97 48z"/>
-     <path fill="url(#facade)" d="m478 257 105 42v69l-105-42z"/>
-     <path fill="url(#shadow)" d="m583 299 97-48v71l-97 46z"/>
-    </g>
-    <g fill="none" stroke="#35161b" stroke-width="7" opacity=".69">
-     <path d="m620 154 92 36m-92-12 92 36m-92-12 92 36m-92-12 92 36m-92-12 92 36m-92-12 92 36m-92-12 92 36"/>
-     <path d="m805 264 75 30m-75-9 75 30m-75-9 75 30m-382-52 64 25m-64-4 64 25"/>
-    </g>
-    <g fill="#ffd5ab"><circle cx="498" cy="170" r="3"/><circle cx="1040" cy="183" r="3"/><circle cx="1039" cy="337" r="4"/><circle cx="113" cy="269" r="3"/></g>
-   </svg>
-   <div class="stage-caption"><p class="eyebrow">The RAVY directory</p><p>Start with your college.</p><a href="/colleges">Browse colleges</a></div>
-   <div class="stage-tags" aria-label="Explore categories"><a href="#housing">Housing</a><a href="#food">Food</a><a href="#events">Events</a></div>
+ </header>
+
+ <main>
+  <section class="hero" aria-labelledby="hero-title">
+   <div class="wrap">
+    <div class="herogrid-v2">
+     <div class="herocopy-v2">
+      <p class="hero-kicker">Navi Mumbai <span>·</span> Mumbai <span>·</span> Pune <span>·</span> Bengaluru <span>·</span> Delhi</p>
+      <h1 id="hero-title">Everything a student needs,<br><em>around their college.</em></h1>
+      <p class="hero-sub">Discover student accommodation, mess services and everyday essentials in one place.</p>
+      <div class="hero-actions">
+       <a class="primary btn-with-icon" href="#explore"><span data-icon="compass"></span><span>Explore listings</span></a>
+       <a class="outline btn-with-icon" href="/list-your-business"><span data-icon="store"></span><span>List your business</span></a>
+      </div>
+     </div>
+     <div class="campus-stage-v2">
+      <img src="/hero-campus.jpg" alt="Sunlit university campus courtyard and student housing walkway">
+      <div class="campus-stage-scrim">
+       <p>Start with your college.</p>
+       <a href="/colleges">Browse all colleges</a>
+      </div>
+     </div>
+    </div>
+
+    <div class="hero-search-wrap">
+     <form id="hero-search-form" class="hero-search-bar" action="#explore">
+      <div class="hero-search-field">
+       <span data-icon="mapPin"></span>
+       <select id="hero-city" aria-label="Choose city">
+        <option value="navi-mumbai">Navi Mumbai</option>
+        <option value="mumbai">Mumbai</option>
+        <option value="pune">Pune</option>
+        <option value="bengaluru">Bengaluru</option>
+        <option value="delhi">Delhi</option>
+       </select>
+      </div>
+      <div class="hero-search-field">
+       <span data-icon="search"></span>
+       <input id="hero-keyword" type="search" placeholder="Search college, area, hostel, or mess…" aria-label="Search college, area or keyword">
+      </div>
+      <div class="hero-search-field">
+       <span data-icon="grid"></span>
+       <select id="hero-category" aria-label="Choose category">
+        <option value="all">All categories</option>
+        <option value="housing">Accommodation (PG &amp; Hostel)</option>
+        <option value="food">Food &amp; Mess</option>
+        <option value="services">Student Services</option>
+        <option value="events">Campus Events</option>
+       </select>
+      </div>
+      <div class="hero-search-field">
+       <span data-icon="sliders"></span>
+       <select id="hero-budget" aria-label="Maximum monthly budget">
+        <option value="">Any budget</option>
+        <option value="5000">Up to ₹5,000</option>
+        <option value="8000">Up to ₹8,000</option>
+        <option value="12000">Up to ₹12,000</option>
+        <option value="15000">Up to ₹15,000</option>
+        <option value="20000">Up to ₹20,000</option>
+        <option value="35000">Up to ₹35,000</option>
+       </select>
+      </div>
+      <button type="submit" class="primary btn-with-icon"><span data-icon="search"></span><span>Search</span></button>
+     </form>
+    </div>
+
+    <div class="mkt-trust-row">
+     <span class="mkt-trust-item"><span data-icon="shieldCheck"></span>Every listing reviewed before publishing</span>
+     <span class="mkt-trust-item"><span data-icon="lock"></span>Private owner contact details</span>
+     <span class="mkt-trust-item"><span data-icon="bookmark"></span>Save and compare across devices</span>
+    </div>
+   </div>
+  </section>
+
+  <section class="wrap band" aria-labelledby="cats-title">
+   <div class="band-head">
+    <div>
+     <p class="eyebrow">Popular categories</p>
+     <h2 id="cats-title">Browse by what you need</h2>
+    </div>
+   </div>
+   <div class="popular-cats">
+    <a class="pop-cat-card" href="#housing" data-jump-cat="housing">
+     <span class="pop-cat-icon" data-icon="bed" data-icon-size="22"></span>
+     <div><h3>Hostels &amp; PGs</h3><p>Compare rooms, deposits, rules, and verified facilities.</p></div>
+    </a>
+    <a class="pop-cat-card" href="#food" data-jump-cat="food">
+     <span class="pop-cat-icon" data-icon="utensils" data-icon-size="22"></span>
+     <div><h3>Mess &amp; Tiffin</h3><p>Monthly meal plans and daily tiffin options near campus.</p></div>
+    </a>
+    <a class="pop-cat-card" href="#services" data-jump-cat="services">
+     <span class="pop-cat-icon" data-icon="wrench" data-icon-size="22"></span>
+     <div><h3>Student Services</h3><p>Everyday local services supporting campus routines.</p></div>
+    </a>
+    <a class="pop-cat-card" href="#events" data-jump-cat="events">
+     <span class="pop-cat-icon" data-icon="calendar" data-icon-size="22"></span>
+     <div><h3>Campus Events</h3><p>Fests, workshops, and online competitions with organizer links.</p></div>
+    </a>
+   </div>
+  </section>
+
+  <section class="band band-alt" id="explore" aria-labelledby="explore-title">
+   <div class="wrap">
+    <div class="exploretitle">
+     <div>
+      <p class="eyebrow">Student marketplace</p>
+      <h2 id="explore-title">Explore near your campus</h2>
+     </div>
+     <div class="actions">
+      <a class="outline btn-with-icon" href="/student/saved"><span data-icon="scale"></span><span>Compare &amp; shortlist</span></a>
+      <button id="saved" class="outline btn-with-icon" type="button" aria-pressed="false"><span data-icon="bookmark"></span><span>Saved <span id="saved-count" class="tabular">0</span></span></button>
+     </div>
+    </div>
+
+    <nav class="cityswitch" id="cityswitch" aria-label="Choose a city"></nav>
+
+    <div class="cat-tabs" id="cat-tabs" role="group" aria-label="Filter by category">
+     <button type="button" class="cat-tab" data-cat="all" aria-pressed="true"><span data-icon="grid"></span>All</button>
+     <button type="button" class="cat-tab" data-cat="housing" aria-pressed="false"><span data-icon="bed"></span>PGs &amp; Hostels</button>
+     <button type="button" class="cat-tab" data-cat="food" aria-pressed="false"><span data-icon="utensils"></span>Mess &amp; Tiffin</button>
+     <button type="button" class="cat-tab" data-cat="services" aria-pressed="false"><span data-icon="wrench"></span>Student Services</button>
+     <button type="button" class="cat-tab" data-cat="events" aria-pressed="false"><span data-icon="calendar"></span>Events</button>
+    </div>
+
+    <div class="filters-v2">
+     <div class="campus-picker" id="campus-picker">
+      <label for="college">College</label>
+      <div class="campus-picker-field">
+       <input id="college" type="search" role="combobox" aria-autocomplete="list" aria-controls="campus-options" aria-expanded="false" autocomplete="off" placeholder="Search colleges">
+       <button id="clear-college" class="plain" type="button" hidden aria-label="Clear selected college">Clear</button>
+      </div>
+      <ul id="campus-options" role="listbox" aria-label="Matching colleges" hidden></ul>
+      <span id="campus-status" class="picker-sr" role="status"></span>
+     </div>
+     <label>Area / Locality<select id="area"><option value="">All areas</option></select></label>
+     <label>Keyword<input id="search" type="search" placeholder="Wi-Fi, AC, tiffin, fest…"></label>
+     <label>Monthly budget<select id="budget"><option value="">Any budget</option><option value="5000">Up to ₹5,000</option><option value="8000">Up to ₹8,000</option><option value="12000">Up to ₹12,000</option><option value="15000">Up to ₹15,000</option><option value="20000">Up to ₹20,000</option><option value="35000">Up to ₹35,000</option></select></label>
+     <label>Amenity<select id="amenity"><option value="">Any amenity</option></select></label>
+     <label>Sort by<select id="sort-by"><option value="relevance">Recommended</option><option value="price-asc">Price: Low to high</option><option value="price-desc">Price: High to low</option><option value="newest">Recently updated</option></select></label>
+    </div>
+
+    <div class="filterline">
+     <p id="filter-summary" role="status" class="tabular">Pick a city, college or area to start.</p>
+     <button id="reset" class="plain" type="button">Reset filters</button>
+    </div>
+    <div id="college-note"></div>
+
+    <div class="sections-full">
+     <section id="housing" class="shelf housing">
+      <div class="shelfhead">
+       <div>
+        <p class="eyebrow"><span id="housing-city">Stay</span></p>
+        <h2>PGs &amp; Hostels</h2>
+        <p>Compare room options, rent, deposit, and verified facilities.</p>
+       </div>
+       <div class="sectionicon" aria-hidden="true" data-icon="bed"></div>
+      </div>
+      <div id="housing-results" class="list cards-grid"></div>
+     </section>
+
+     <section id="food" class="shelf food">
+      <div class="shelfhead">
+       <div>
+        <p class="eyebrow"><span id="food-city">Eat</span></p>
+        <h2>Mess &amp; Tiffin</h2>
+        <p>Monthly meal plans and daily tiffin options near campus.</p>
+       </div>
+       <div class="sectionicon" aria-hidden="true" data-icon="utensils"></div>
+      </div>
+      <div id="food-results" class="list cards-grid"></div>
+     </section>
+
+     <section id="services" class="shelf" aria-labelledby="services-title" hidden>
+      <div class="shelfhead">
+       <div>
+        <p class="eyebrow">Around campus</p>
+        <h2 id="services-title">Student services</h2>
+        <p>Local businesses supporting everyday student routines.</p>
+       </div>
+       <div class="sectionicon" aria-hidden="true" data-icon="wrench"></div>
+      </div>
+      <div id="services-results" class="list cards-grid"></div>
+     </section>
+
+     <section id="events" class="shelf event">
+      <div class="shelfhead">
+       <div>
+        <p class="eyebrow">Local &amp; online</p>
+        <h2>Campus &amp; student events</h2>
+        <p>College festivals, workshops, and online competitions with organizer links.</p>
+       </div>
+       <div class="sectionicon" aria-hidden="true" data-icon="calendar"></div>
+      </div>
+      <div id="events-results" class="list events-grid"></div>
+     </section>
+    </div>
+   </div>
+  </section>
+
+  <section class="wrap band" aria-labelledby="how-title">
+   <div class="band-head">
+    <div>
+     <p class="eyebrow">How RAVY works</p>
+     <h2 id="how-title">Simple, transparent, and student-first</h2>
+    </div>
+   </div>
+   <div class="steps-grid">
+    <article class="step-card">
+     <span class="step-num">01</span>
+     <h3>Search around your college</h3>
+     <p>Filter hostels, PGs, mess plans, and services by campus, locality, budget, and the exact amenities you need.</p>
+    </article>
+    <article class="step-card">
+     <span class="step-num">02</span>
+     <h3>Enquire centrally through RAVY</h3>
+     <p>Submit a visit or booking request without public phone spam. Track every status update in your Student Dashboard.</p>
+    </article>
+    <article class="step-card">
+     <span class="step-num">03</span>
+     <h3>Verified before publishing</h3>
+     <p>Owners manage availability and details independently, while RAVY reviews every new or edited listing before it goes live.</p>
+    </article>
+   </div>
+  </section>
+
+  <section id="owners" class="owner" aria-labelledby="owners-title">
+   <div class="wrap ownergrid">
+    <div class="owner-cta-left">
+     <p class="eyebrow">For PG, hostel, mess &amp; tiffin owners</p>
+     <h2 id="owners-title">Make your owner account and reach students.</h2>
+     <p>Manage multiple listings, room pricing, structured amenities, availability, and routed enquiries from one dashboard in Navi Mumbai, Mumbai, Pune, Bengaluru or Delhi.</p>
+     <div class="owner-cta-actions">
+      <a class="primary btn-with-icon" href="/list-your-business"><span data-icon="store"></span><span>Create an owner account</span></a>
+      <a class="outline" href="/owner-dashboard">Owner sign in</a>
+     </div>
+     <p class="owner-form-note">Already verified? <a href="/owner-dashboard">Open your owner dashboard</a> to update availability or manage enquiries.</p>
+    </div>
+    <div class="owner-cta-right">
+     <h3>What you get inside the Owner Portal</h3>
+     <ul class="owner-checklist">
+      <li><span data-icon="checkCircle"></span><span><strong>Full listing control:</strong> Add or edit rent, deposits, room options, rules, photos, and amenities across multiple properties.</span></li>
+      <li><span data-icon="checkCircle"></span><span><strong>Quick availability updates:</strong> Switch rooms between Available, Limited, Full, or Unavailable anytime.</span></li>
+      <li><span data-icon="checkCircle"></span><span><strong>Private routed enquiries:</strong> Receive student requests with reference codes without exposing your personal phone number.</span></li>
+      <li><span data-icon="checkCircle"></span><span><strong>Quality review before publishing:</strong> Every new or materially updated listing is reviewed by RAVY before going live.</span></li>
+     </ul>
+    </div>
+   </div>
+  </section>
+ </main>
+
+ <footer class="wrap sitefoot-grid">
+  <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY" decoding="async"></a>
+  <p>Student life. Simplified. Independent marketplace for Navi Mumbai, Mumbai, Pune, Bengaluru &amp; Delhi.</p>
+  <nav class="foot-links" aria-label="Footer navigation">
+   <a href="/colleges">Colleges</a>
+   <a href="/student">Student Portal</a>
+   <a href="/list-your-business">Owner Portal</a>
+   <button id="privacy" class="plain" type="button">Privacy</button>
+   <button id="terms" class="plain" type="button">Terms</button>
+  </nav>
+ </footer>
+
+ <dialog id="details" aria-labelledby="details-title"><div id="details-body"></div><form method="dialog"><button class="outline">Close</button></form></dialog>
+ <dialog id="account-dialog" aria-labelledby="account-title">
+  <h2 id="account-title">Your RAVY account</h2>
+  <p id="account-message">You can browse and save on this device without an account.</p>
+  <p id="auth-status" role="status"></p>
+  <div id="account-options"></div>
+  <form method="dialog"><button class="outline">Close</button></form>
+ </dialog>
+ <button id="support-open" type="button" class="support-open btn-with-icon" aria-haspopup="dialog"><span data-icon="helpCircle"></span><span>Help &amp; support</span></button>
+ <dialog id="support" class="support-dialog" aria-labelledby="support-title">
+  <header class="support-head"><div><p class="eyebrow" id="support-mode">RAVY support</p><h2 id="support-title">How can we help?</h2></div><form method="dialog"><button type="submit" class="outline" aria-label="Close support">Close</button></form></header>
+  <div id="support-chat">
+   <div class="support-chips" aria-label="Popular questions">
+    <button type="button" data-answer="What PGs or hostels are available?">PGs &amp; hostels</button>
+    <button type="button" data-answer="Show me mess and tiffin options">Mess &amp; tiffin</button>
+    <button type="button" data-answer="How do I find my college?">Find my college</button>
+    <button type="button" data-answer="What events are coming up?">Events</button>
+    <button type="button" data-answer="How do I list my business?">List my business</button>
+   </div>
+   <div class="support-log" id="support-log" role="log" aria-live="polite" aria-label="Support messages"><p>Ask about RAVY or pick a topic above. Don’t share passwords, payment details, or phone numbers in chat.</p></div>
+   <form id="support-send" class="support-send"><label class="picker-sr" for="support-question">Your question</label><input id="support-question" maxlength="400" placeholder="Ask a question…" required autocomplete="off"><button type="submit" class="primary">Send</button></form>
+   <p class="support-ai-note" id="support-ai-note" hidden>AI replies may be wrong. When AI is on, your question is sent to the AI provider. Don’t include personal details.</p>
+   <p class="support-handoff">Still need help? <button id="show-callback" type="button" class="plain">Request a callback</button></p>
   </div>
- </div>
-</section>
-<section class="wrap discover" id="explore" aria-labelledby="explore-title"><div class="exploretitle"><div><p class="eyebrow">THE STUDENT DIRECTORY</p><h2 id="explore-title">Explore near you</h2></div><button id="saved" class="outline" type="button" aria-pressed="false">Saved <span id="saved-count">0</span></button></div>
-<nav class="cityswitch" id="cityswitch" aria-label="Choose a city"></nav><div class="filters"><div class="campus-picker" id="campus-picker"><label for="college">College</label><div class="campus-picker-field"><input id="college" type="search" role="combobox" aria-autocomplete="list" aria-controls="campus-options" aria-expanded="false" autocomplete="off" placeholder="Search colleges"><button id="clear-college" class="plain" type="button" hidden aria-label="Clear selected college">Clear</button></div><ul id="campus-options" role="listbox" aria-label="Matching colleges" hidden></ul><span id="campus-status" class="picker-sr" role="status"></span></div><label>Area<select id="area"><option value="">All areas</option></select></label><label>Search<input id="search" type="search" placeholder="Try tiffin or workshop"></label><label>Monthly budget<select id="budget"><option value="">Any budget</option><option value="2500">Under ₹2,500</option><option value="5000">Under ₹5,000</option><option value="8000">Under ₹8,000</option><option value="12000">Under ₹12,000</option><option value="15000">Up to ₹15,000</option><option value="18000">Up to ₹18,000</option><option value="25000">Up to ₹25,000</option><option value="35000">Up to ₹35,000</option></select></label></div><div class="filterline"><p id="filter-summary" role="status">Pick a city, college or area to start.</p><button id="reset" class="plain">Reset filters</button></div><div id="college-note"></div></section>
-<div class="wrap sections">
-<section id="housing" class="shelf housing"><div class="shelfhead"><div><p class="eyebrow"><span id="housing-city">Stay</span></p><h2>PGs &amp; Hostels</h2><p>Compare rent, sharing, and what’s included.</p></div><div class="sectionicon" aria-hidden="true">⌂</div></div><div id="housing-results" class="list"></div></section>
-<section id="food" class="shelf food"><div class="shelfhead"><div><p class="eyebrow"><span id="food-city">Eat</span></p><h2>Mess &amp; Tiffin</h2><p>Look for meal plans that match your routine.</p></div><div class="sectionicon" aria-hidden="true">◒</div></div><div id="food-results" class="list"></div></section>
-<section id="services" class="shelf" aria-labelledby="services-title" hidden><div class="shelfhead"><div><p class="eyebrow">ON &amp; AROUND CAMPUS</p><h2 id="services-title">Student services</h2><p>Find local businesses that serve students.</p></div></div><div id="services-results" class="list"></div></section>
-<section id="events" class="shelf event"><div class="shelfhead"><div><p class="eyebrow">GO / LOCAL &amp; ONLINE</p><h2>Campus &amp; student events</h2><p>Local events and online competitions, with organizer links.</p></div><div class="sectionicon" aria-hidden="true">✳</div></div><div id="events-results" class="list events-grid"></div></section>
-</div>
-<section id="owners" class="owner" aria-labelledby="owners-title">
- <div class="wrap ownergrid">
-  <div>
-   <p class="eyebrow">FOR PG, HOSTEL, MESS &amp; TIFFIN OWNERS</p>
-   <h2 id="owners-title">Get your business in front of students.</h2>
-   <p>Apply to list your business on RAVY in Navi Mumbai, Mumbai, Pune, Bengaluru or Delhi. We review each submission before anything goes live.</p>
-   <a class="primary owner-apply" href="/list-your-business">Create an owner account</a>
-   <p class="owner-form-note">Already have an account? <a href="/owner-dashboard">Open the owner dashboard</a>.</p>
-  </div>
-  <details><summary>What RAVY needs from you</summary><ul><li>Business name and exact area</li><li>Monthly price range and what it includes</li><li>Verification documents for RAVY review</li><li>A private contact number for RAVY verification</li></ul><p>RAVY keeps account contact details private and coordinates student bookings centrally after approval.</p></details>
- </div>
-</section>
-</main><footer class="wrap sitefoot"><a class="logo brand-logo" href="#" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY" decoding="async"></a><p>Student life. Simplified. An independent marketplace for Navi Mumbai, Mumbai, Pune, Bengaluru and Delhi. Not affiliated with the colleges listed.</p><button id="privacy" class="plain">Privacy</button></footer>
-<dialog id="details" aria-labelledby="details-title"><div id="details-body"></div><form method="dialog"><button class="outline">Close</button></form></dialog>
-<dialog id="account-dialog" aria-labelledby="account-title"><h2 id="account-title">Your RAVY account</h2><p id="account-message">You can browse and save on this device without an account.</p><p id="auth-status" role="status"></p><div id="account-options"></div><form method="dialog"><button class="outline">Close</button></form></dialog>
-<button id="support-open" type="button" class="support-open" aria-haspopup="dialog">Help &amp; support</button>
-<dialog id="support" class="support-dialog" aria-labelledby="support-title">
- <header class="support-head"><div><p class="eyebrow" id="support-mode">RAVY SUPPORT</p><h2 id="support-title">How can we help?</h2></div><form method="dialog"><button type="submit" class="outline" aria-label="Close support">Close</button></form></header>
- <div id="support-chat">
-  <div class="support-chips" aria-label="Popular questions">
-   <button type="button" data-answer="What PGs or hostels are available?">PGs &amp; hostels</button><button type="button" data-answer="Show me mess and tiffin options">Mess &amp; tiffin</button><button type="button" data-answer="How do I find my college?">Find my college</button><button type="button" data-answer="What events are coming up?">Events</button><button type="button" data-answer="How do I list my business?">List my business</button>
-  </div>
-  <div class="support-log" id="support-log" role="log" aria-live="polite" aria-label="Support messages"><p>Ask about RAVY or pick a topic above. Don’t share passwords, payment details, or phone numbers in chat.</p></div>
-  <form id="support-send" class="support-send"><label class="picker-sr" for="support-question">Your question</label><input id="support-question" maxlength="400" placeholder="Ask a question…" required autocomplete="off"><button type="submit" class="primary">Send</button></form>
-  <p class="support-ai-note" id="support-ai-note" hidden>AI replies may be wrong. When AI is on, your question is sent to the AI provider. Don’t include personal details.</p>
-  <p class="support-handoff">Still need help? <button id="show-callback" type="button" class="plain">Request a callback</button></p>
- </div>
- <section id="support-callback" hidden aria-labelledby="callback-title">
-  <button id="back-to-chat" type="button" class="plain">Back to chat</button><h3 id="callback-title">Request a callback</h3>
-  <p id="callback-info">Leave an Indian mobile number and choose a time window (IST). RAVY will use the number to follow up on this request. This isn’t an instant call.</p>
-  <form id="callback-form" class="callback-form">
-   <label>Mobile number<input id="callback-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+91" required></label>
-   <label>Topic<select id="callback-topic" required><option value="">Choose a topic</option><option value="housing">PGs or hostels</option><option value="food">Mess or tiffin</option><option value="colleges">Colleges</option><option value="events">Events</option><option value="vendor">List my business</option><option value="other">Something else</option></select></label>
-   <label>Good time to call<select id="callback-window"><option value="any">Any time</option><option value="morning">9 a.m.–noon</option><option value="afternoon">Noon–4 p.m.</option><option value="evening">4–8 p.m.</option></select></label>
-   <label class="callback-consent"><input type="checkbox" id="callback-consent" required> I agree to be called about this request.</label>
-   <button class="primary" type="submit">Send callback request</button>
-  </form>
-  <p id="callback-status" role="status"></p>
- </section>
-</dialog>
-</body></html>
+  <section id="support-callback" hidden aria-labelledby="callback-title">
+   <button id="back-to-chat" type="button" class="plain">Back to chat</button>
+   <h3 id="callback-title">Request a callback</h3>
+   <p id="callback-info">Leave an Indian mobile number and choose a time window (IST). RAVY will use the number to follow up on this request. This isn’t an instant call.</p>
+   <form id="callback-form" class="callback-form">
+    <label>Mobile number<input id="callback-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+91" required></label>
+    <label>Topic<select id="callback-topic" required><option value="">Choose a topic</option><option value="housing">PGs or hostels</option><option value="food">Mess or tiffin</option><option value="colleges">Colleges</option><option value="events">Events</option><option value="vendor">List my business</option><option value="other">Something else</option></select></label>
+    <label>Good time to call<select id="callback-window"><option value="any">Any time</option><option value="morning">9 a.m.–noon</option><option value="afternoon">Noon–4 p.m.</option><option value="evening">4–8 p.m.</option></select></label>
+    <label class="callback-consent"><input type="checkbox" id="callback-consent" required> I agree to be called about this request.</label>
+    <button class="primary" type="submit">Send callback request</button>
+   </form>
+   <p id="callback-status" role="status"></p>
+  </section>
+ </dialog>
+</body>
+</html>

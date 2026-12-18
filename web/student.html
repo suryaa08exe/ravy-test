@@ -3,10 +3,13 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
- <meta name="theme-color" content="#101012">
+ <meta name="theme-color" content="#120b09">
  <meta name="robots" content="noindex, nofollow">
  <title>Student Dashboard | RAVY</title>
  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
  <link rel="stylesheet" href="/style.css">
  <link rel="stylesheet" href="/portal.css">
  <script type="module" src="/student.js"></script>
@@ -93,15 +96,16 @@
 
  <section id="student-dashboard" class="student-shell" aria-label="Student dashboard" hidden>
   <nav class="student-nav" id="student-nav" aria-label="Student sections">
-   <a class="student-nav-link" href="/student" data-route="overview"><span>Overview</span></a>
-   <a class="student-nav-link" href="/student/profile" data-route="profile"><span>My Profile</span></a>
-   <a class="student-nav-link" href="/student/saved" data-route="saved"><span>Saved Listings</span><span class="student-badge" id="nav-saved-count">0</span></a>
-   <a class="student-nav-link" href="/student/bookings" data-route="bookings"><span>My Booking Requests</span><span class="student-badge" id="nav-bookings-count">0</span></a>
-   <a class="student-nav-link" href="/student/enquiries" data-route="enquiries"><span>My Enquiries</span><span class="student-badge" id="nav-enquiries-count">0</span></a>
-   <a class="student-nav-link" href="/student/recently-viewed" data-route="recently-viewed"><span>Recently Viewed</span></a>
-   <a class="student-nav-link" href="/student/events" data-route="events"><span>My Events</span></a>
-   <a class="student-nav-link" href="/student/notifications" data-route="notifications"><span>Notifications</span><span class="student-badge" id="nav-notifs-count">0</span></a>
-   <a class="student-nav-link" href="/student/settings" data-route="settings"><span>Settings</span></a>
+   <a class="student-nav-link" href="/student" data-route="overview"><span class="student-nav-label"><span data-icon="home"></span><span>Overview</span></span></a>
+   <a class="student-nav-link" href="/#explore"><span class="student-nav-label"><span data-icon="compass"></span><span>Explore</span></span></a>
+   <a class="student-nav-link" href="/student/saved" data-route="saved"><span class="student-nav-label"><span data-icon="bookmark"></span><span>Saved Listings</span></span><span class="student-badge tabular" id="nav-saved-count">0</span></a>
+   <a class="student-nav-link" href="/student/bookings" data-route="bookings"><span class="student-nav-label"><span data-icon="calendar"></span><span>My Bookings</span></span><span class="student-badge tabular" id="nav-bookings-count">0</span></a>
+   <a class="student-nav-link" href="/student/enquiries" data-route="enquiries"><span class="student-nav-label"><span data-icon="messageSquare"></span><span>My Enquiries</span></span><span class="student-badge tabular" id="nav-enquiries-count">0</span></a>
+   <a class="student-nav-link" href="/student/recently-viewed" data-route="recently-viewed"><span class="student-nav-label"><span data-icon="clock"></span><span>Recently Viewed</span></span></a>
+   <a class="student-nav-link" href="/student/events" data-route="events"><span class="student-nav-label"><span data-icon="star"></span><span>Events</span></span></a>
+   <a class="student-nav-link" href="/student/notifications" data-route="notifications"><span class="student-nav-label"><span data-icon="bell"></span><span>Notifications</span></span><span class="student-badge tabular" id="nav-notifs-count">0</span></a>
+   <a class="student-nav-link" href="/student/profile" data-route="profile"><span class="student-nav-label"><span data-icon="user"></span><span>Profile</span></span></a>
+   <a class="student-nav-link" href="/student/settings" data-route="settings"><span class="student-nav-label"><span data-icon="settings"></span><span>Settings</span></span></a>
   </nav>
 
   <div class="student-content">
@@ -206,6 +210,14 @@
      <button type="button" class="student-tab" data-saved-filter="event" aria-pressed="false">Events</button>
     </div>
     <div id="saved-items-list" class="portal-list"></div>
+    <hr>
+    <section id="compare-panel" aria-labelledby="compare-heading">
+     <div class="portal-section-head">
+      <div><p class="eyebrow">Side by side</p><h3 id="compare-heading">Compare Listings</h3><p class="portal-help">Add up to 4 listings using Compare on any listing page to compare rent, deposit, and amenities.</p></div>
+      <button type="button" class="outline" id="clear-compare-btn">Clear comparison</button>
+     </div>
+     <div id="compare-table-wrap" class="compare-wrap"></div>
+    </section>
    </section>
 
    <section id="view-bookings" class="portal-panel" data-view="bookings" hidden>

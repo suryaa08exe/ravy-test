@@ -3,10 +3,13 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
- <meta name="theme-color" content="#101012">
+ <meta name="theme-color" content="#120b09">
  <meta name="robots" content="noindex, nofollow">
- <title>List your business | RAVY</title>
+ <title>Business Owner Portal | RAVY</title>
  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
  <link rel="stylesheet" href="/style.css">
  <link rel="stylesheet" href="/portal.css">
  <script type="module" src="/owners.js"></script>
@@ -17,6 +20,7 @@
  <a class="logo brand-logo" href="/" aria-label="RAVY home"><img src="/ravy-wordmark.webp" width="900" height="300" alt="RAVY"></a>
  <nav aria-label="Owner portal navigation">
   <a href="/#explore">Marketplace</a>
+  <a href="/colleges">Colleges</a>
   <a href="/student">Student portal</a>
  </nav>
  <div class="head-actions">
@@ -26,9 +30,9 @@
 
 <main class="wrap portal-main" id="portal-main">
  <header class="portal-intro">
-  <p class="eyebrow">RAVY FOR BUSINESSES</p>
-  <h1 id="portal-title">List your business on RAVY.</h1>
-  <p id="portal-intro">Create your business owner account and submit your 5-step verification application. RAVY admins review every property or service before it goes live to students.</p>
+  <p class="eyebrow">RAVY for businesses</p>
+  <h1 id="portal-title">Manage your business on RAVY.</h1>
+  <p id="portal-intro">Complete verification, manage listings across categories, control structured amenities and availability, and respond to routed student enquiries.</p>
  </header>
  <p id="portal-status" class="portal-notice" role="status" aria-live="polite">Loading owner portal…</p>
 
@@ -62,108 +66,280 @@
   </div>
  </section>
 
- <section id="portal-dashboard" class="portal-stack" aria-labelledby="dashboard-heading" hidden>
-  <header class="portal-panel">
-   <div class="portal-section-head">
-    <div>
-     <p class="eyebrow">OWNER APPLICATION STATUS</p>
-     <h2 id="dashboard-heading" tabindex="-1">Business registration</h2>
-     <p class="portal-help" id="owner-status-summary">Complete all 5 steps and submit for RAVY admin review.</p>
-    </div>
-    <span id="owner-app-status-pill" class="portal-pill">Draft</span>
-   </div>
-   <p id="owner-review-feedback" class="portal-notice" hidden></p>
-  </header>
+ <section id="portal-dashboard" class="owner-shell" aria-labelledby="dashboard-heading" hidden>
+  <nav class="owner-sidebar" aria-label="Owner dashboard sections">
+   <button type="button" class="owner-nav-btn" data-owner-tab="overview" aria-pressed="true"><span class="student-nav-label"><span data-icon="home"></span><span>Overview</span></span></button>
+   <button type="button" class="owner-nav-btn" data-owner-tab="listings" aria-pressed="false"><span class="student-nav-label"><span data-icon="bed"></span><span>My Listings</span></span></button>
+   <button type="button" class="owner-nav-btn" data-owner-tab="availability" aria-pressed="false"><span class="student-nav-label"><span data-icon="key"></span><span>Availability</span></span></button>
+   <button type="button" class="owner-nav-btn" data-owner-tab="enquiries" aria-pressed="false"><span class="student-nav-label"><span data-icon="inbox"></span><span>Enquiries</span></span></button>
+   <button type="button" class="owner-nav-btn" data-owner-tab="analytics" aria-pressed="false"><span class="student-nav-label"><span data-icon="barChart"></span><span>Analytics</span></span></button>
+   <button type="button" class="owner-nav-btn" data-owner-tab="application" aria-pressed="false"><span class="student-nav-label"><span data-icon="fileText"></span><span>Business Profile</span></span></button>
+  </nav>
 
-  <section class="portal-panel" aria-labelledby="wizard-heading">
-   <div class="portal-section-head">
-    <div>
-     <p class="eyebrow">5-STEP VERIFICATION FORM</p>
-     <h3 id="wizard-heading">Business profile &amp; verification</h3>
-    </div>
-    <p class="portal-help" id="wizard-step-label">Step 1 of 5</p>
-   </div>
-
-   <div class="student-tabs" role="tablist" aria-label="Application steps">
-    <button type="button" class="student-tab" data-step="1" aria-pressed="true">1. Owner info</button>
-    <button type="button" class="student-tab" data-step="2" aria-pressed="false">2. Business</button>
-    <button type="button" class="student-tab" data-step="3" aria-pressed="false">3. Location</button>
-    <button type="button" class="student-tab" data-step="4" aria-pressed="false">4. Documents</button>
-    <button type="button" class="student-tab" data-step="5" aria-pressed="false">5. Review &amp; Submit</button>
-   </div>
-
-   <form id="owner-application-form" method="post" class="portal-form" novalidate>
-    <div id="step-1" class="portal-fields" data-step-panel="1">
-     <label>Owner full name<input type="text" id="app-owner-name" name="ownerName" maxlength="100" required placeholder="e.g., Rajesh Kulkarni"></label>
-     <label>Role / Designation<input type="text" id="app-designation" name="designation" maxlength="80" placeholder="e.g., Property Owner, Manager"></label>
-     <label>Primary phone (private to RAVY)<input type="tel" id="app-phone" name="phone" maxlength="20" required placeholder="+91 98XXXXXX10"></label>
-     <label>Alternate phone (optional)<input type="tel" id="app-alt-phone" name="alternatePhone" maxlength="20" placeholder="+91 98XXXXXX11"></label>
-     <label>City<select id="app-city" name="city" required>
-      <option value="navi-mumbai">Navi Mumbai</option>
-      <option value="mumbai">Mumbai</option>
-      <option value="pune">Pune</option>
-      <option value="bengaluru">Bengaluru</option>
-      <option value="delhi">Delhi</option>
-     </select></label>
-     <label>Verified account email<input type="email" id="app-email" name="email" readonly></label>
-    </div>
-
-    <div id="step-2" class="portal-fields" data-step-panel="2" hidden>
-     <label class="portal-span">Business / Property name<input type="text" id="app-business-name" name="businessName" maxlength="140" required placeholder="e.g., Sunshine Residency PG"></label>
-     <label>Category<select id="app-category" name="category" required>
-      <option value="housing">PG / Hostel / Student Housing</option>
-      <option value="food">Mess / Tiffin Service</option>
-      <option value="student-services">Local Student Service</option>
-      <option value="other">Other Student Business</option>
-     </select></label>
-     <label>Operating since (year)<input type="text" id="app-since" name="operatingSince" maxlength="40" placeholder="e.g., 2019"></label>
-     <label class="portal-span">Business summary &amp; highlights<textarea id="app-summary" name="summary" rows="4" maxlength="2000" placeholder="Describe room types, meal plans, rules, inclusions, and student-friendly amenities…"></textarea></label>
-    </div>
-
-    <div id="step-3" class="portal-fields" data-step-panel="3" hidden>
-     <label>Locality / Neighbourhood<input type="text" id="app-locality" name="locality" maxlength="120" required placeholder="e.g., Viman Nagar, Kharghar Sector 33"></label>
-     <label>Monthly price range (₹)<input type="text" id="app-price-range" name="priceRange" maxlength="80" placeholder="e.g., ₹8,000 – ₹16,000 / month"></label>
-     <label class="portal-span">Full street address<input type="text" id="app-address" name="address" maxlength="320" required placeholder="Building, plot no., street, landmark, PIN code"></label>
-     <label>Nearby colleges<input type="text" id="app-colleges" name="nearbyColleges" maxlength="240" placeholder="e.g., NMIMS, Symbiosis, IIT Bombay"></label>
-     <label>Google Maps link (optional)<input type="url" id="app-map-url" name="mapUrl" maxlength="400" placeholder="https://maps.google.com/..."></label>
-    </div>
-
-    <div id="step-4" class="portal-stack" data-step-panel="4" hidden>
-     <p class="portal-help">Upload business registration, ownership proof, or government ID (JPG, PNG, WebP, or PDF, max 5 MB each). Files are private to you and RAVY admins.</p>
-     <div class="portal-actions">
-      <input type="file" id="app-doc-input" accept="image/jpeg,image/png,image/webp,application/pdf">
-      <button type="button" class="outline" id="app-doc-upload">Upload document</button>
+  <div class="owner-content">
+   <header class="portal-panel">
+    <div class="portal-section-head">
+     <div>
+      <p class="eyebrow">Owner workspace</p>
+      <h2 id="dashboard-heading" tabindex="-1">Business dashboard</h2>
+      <p class="portal-help" id="owner-status-summary">Complete all 5 steps and submit for RAVY verification.</p>
      </div>
-     <p id="app-doc-status" class="portal-help" role="status"></p>
-     <div id="app-doc-list" class="portal-list"></div>
+     <span id="owner-app-status-pill" class="portal-pill">Draft</span>
+    </div>
+    <p id="owner-review-feedback" class="portal-notice" hidden></p>
+   </header>
+
+   <section id="owner-panel-overview" class="portal-stack" data-owner-panel="overview">
+    <div class="portal-stats">
+     <article class="portal-stat-card"><p class="eyebrow">Total listings</p><p class="portal-stat-value tabular" id="own-stat-total">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">Live &amp; approved</p><p class="portal-stat-value tabular" id="own-stat-live">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">Pending approval</p><p class="portal-stat-value tabular" id="own-stat-pending">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">Enquiries</p><p class="portal-stat-value tabular" id="own-stat-enquiries">0</p></article>
+    </div>
+    <section class="portal-panel">
+     <div class="portal-section-head">
+      <div>
+       <p class="eyebrow">Control center</p>
+       <h3 id="owner-next-heading">Manage properties &amp; enquiries</h3>
+       <p class="portal-help" id="owner-listings-gate">Once your business owner application is approved by RAVY, submitted listings can be approved and published.</p>
+      </div>
+      <div class="portal-actions">
+       <button type="button" class="outline" id="go-application-btn">Business profile</button>
+       <button type="button" class="primary" id="go-listings-btn">Manage listings</button>
+      </div>
+     </div>
+     <p class="portal-notice">Every new listing and material edit goes into Pending Approval for RAVY verification before appearing publicly. Owners cannot self-approve listings.</p>
+    </section>
+   </section>
+
+   <section id="owner-panel-application" class="portal-panel" data-owner-panel="application" aria-labelledby="wizard-heading" hidden>
+    <div class="portal-section-head">
+     <div>
+      <p class="eyebrow">5-step verification form</p>
+      <h3 id="wizard-heading">Business profile &amp; verification</h3>
+     </div>
+     <p class="portal-help" id="wizard-step-label">Step 1 of 5</p>
     </div>
 
-    <div id="step-5" class="portal-stack" data-step-panel="5" hidden>
-     <div id="app-review-preview" class="portal-list-card"></div>
-     <label class="portal-check">
-      <input type="checkbox" id="app-accept-terms" required>
-      <span>I confirm these details are accurate and understand that RAVY coordinates student enquiries and bookings centrally without publishing my private phone number directly to students.</span>
-     </label>
+    <div class="student-tabs" role="tablist" aria-label="Application steps">
+     <button type="button" class="student-tab" data-step="1" aria-pressed="true">1. Owner info</button>
+     <button type="button" class="student-tab" data-step="2" aria-pressed="false">2. Business</button>
+     <button type="button" class="student-tab" data-step="3" aria-pressed="false">3. Location</button>
+     <button type="button" class="student-tab" data-step="4" aria-pressed="false">4. Documents</button>
+     <button type="button" class="student-tab" data-step="5" aria-pressed="false">5. Review &amp; Submit</button>
     </div>
 
-    <div class="portal-actions">
-     <button type="button" class="outline" id="step-prev" hidden>Previous</button>
-     <button type="button" class="outline" id="step-next">Next step</button>
-     <button type="button" class="outline" id="app-save-draft">Save draft</button>
-     <button type="submit" class="primary" id="app-submit-btn" hidden>Submit for admin review</button>
-    </div>
-   </form>
-  </section>
+    <form id="owner-application-form" method="post" class="portal-form" novalidate>
+     <div id="step-1" class="portal-fields" data-step-panel="1">
+      <label>Owner full name<input type="text" id="app-owner-name" name="ownerName" maxlength="100" required placeholder="e.g., Rajesh Kulkarni"></label>
+      <label>Role / Designation<input type="text" id="app-designation" name="designation" maxlength="80" placeholder="e.g., Property Owner, Manager"></label>
+      <label>Primary phone (private to RAVY)<input type="tel" id="app-phone" name="phone" maxlength="20" required placeholder="+91 98XXXXXX10"></label>
+      <label>Alternate phone (optional)<input type="tel" id="app-alt-phone" name="alternatePhone" maxlength="20" placeholder="+91 98XXXXXX11"></label>
+      <label>City<select id="app-city" name="city" required>
+       <option value="navi-mumbai">Navi Mumbai</option>
+       <option value="mumbai">Mumbai</option>
+       <option value="pune">Pune</option>
+       <option value="bengaluru">Bengaluru</option>
+       <option value="delhi">Delhi</option>
+      </select></label>
+      <label>Verified account email<input type="email" id="app-email" name="email" readonly></label>
+     </div>
 
-  <section class="portal-panel" aria-labelledby="owner-next-heading">
-   <div class="portal-section-head">
-    <div>
-     <p class="eyebrow">LISTINGS &amp; BOOKINGS</p>
-     <h3 id="owner-next-heading">Property listings</h3>
-     <p class="portal-help" id="owner-listings-gate">Once your business owner application is approved by the RAVY verification team, your account can publish and manage property listings.</p>
+     <div id="step-2" class="portal-fields" data-step-panel="2" hidden>
+      <label class="portal-span">Business / Property name<input type="text" id="app-business-name" name="businessName" maxlength="140" required placeholder="e.g., Sunshine Residency PG"></label>
+      <label>Category<select id="app-category" name="category" required>
+       <option value="housing">PG / Hostel / Student Housing</option>
+       <option value="food">Mess / Tiffin Service</option>
+       <option value="student-services">Local Student Service</option>
+       <option value="other">Other Student Business</option>
+      </select></label>
+      <label>Operating since (year)<input type="text" id="app-since" name="operatingSince" maxlength="40" placeholder="e.g., 2019"></label>
+      <label class="portal-span">Business summary &amp; highlights<textarea id="app-summary" name="summary" rows="4" maxlength="2000" placeholder="Describe room types, meal plans, rules, inclusions, and student-friendly amenities…"></textarea></label>
+     </div>
+
+     <div id="step-3" class="portal-fields" data-step-panel="3" hidden>
+      <label>Locality / Neighbourhood<input type="text" id="app-locality" name="locality" maxlength="120" required placeholder="e.g., Viman Nagar, Kharghar Sector 33"></label>
+      <label>Monthly price range (₹)<input type="text" id="app-price-range" name="priceRange" maxlength="80" placeholder="e.g., ₹8,000 – ₹16,000 / month"></label>
+      <label class="portal-span">Full street address<input type="text" id="app-address" name="address" maxlength="320" required placeholder="Building, plot no., street, landmark, PIN code"></label>
+      <label>Nearby colleges<input type="text" id="app-colleges" name="nearbyColleges" maxlength="240" placeholder="e.g., NMIMS, Symbiosis, IIT Bombay"></label>
+      <label>Google Maps link (optional)<input type="url" id="app-map-url" name="mapUrl" maxlength="400" placeholder="https://maps.google.com/..."></label>
+     </div>
+
+     <div id="step-4" class="portal-stack" data-step-panel="4" hidden>
+      <p class="portal-help">Upload business registration, ownership proof, or government ID (JPG, PNG, WebP, or PDF, max 5 MB each). Files are private to you and RAVY reviewers.</p>
+      <div class="portal-actions">
+       <input type="file" id="app-doc-input" accept="image/jpeg,image/png,image/webp,application/pdf">
+       <button type="button" class="outline" id="app-doc-upload">Upload document</button>
+      </div>
+      <p id="app-doc-status" class="portal-help" role="status"></p>
+      <div id="app-doc-list" class="portal-list"></div>
+     </div>
+
+     <div id="step-5" class="portal-stack" data-step-panel="5" hidden>
+      <div id="app-review-preview" class="portal-list-card"></div>
+      <label class="portal-check">
+       <input type="checkbox" id="app-accept-terms" required>
+       <span>I confirm these details are accurate and understand that RAVY coordinates student enquiries and bookings centrally without publishing my private phone number directly to students.</span>
+      </label>
+     </div>
+
+     <div class="portal-actions">
+      <button type="button" class="outline" id="step-prev" hidden>Previous</button>
+      <button type="button" class="outline" id="step-next">Next step</button>
+      <button type="button" class="outline" id="app-save-draft">Save draft</button>
+      <button type="submit" class="primary" id="app-submit-btn" hidden>Submit for review</button>
+     </div>
+    </form>
+   </section>
+
+   <section id="owner-panel-listings" class="portal-stack" data-owner-panel="listings" hidden>
+    <section class="portal-panel">
+     <div class="portal-section-head">
+      <div>
+       <p class="eyebrow">Listing management</p>
+       <h3 id="owner-listing-form-title">Create a new listing</h3>
+       <p class="portal-help">Every new listing or material edit is submitted with Pending Approval status and requires RAVY verification before appearing publicly.</p>
+      </div>
+      <button type="button" class="outline" id="lst-new-btn">New listing</button>
+     </div>
+     <p id="lst-status" class="portal-notice" role="status" hidden></p>
+     <form id="owner-listing-form" method="post" class="portal-form">
+      <input type="hidden" id="lst-id">
+      <div class="portal-fields">
+       <label class="portal-span">Business / Property title<input type="text" id="lst-name" maxlength="120" required placeholder="e.g., Horizon Student Hostel"></label>
+       <label>Category<select id="lst-category" required>
+        <option value="housing">PG / Hostel</option>
+        <option value="food">Mess / Tiffin</option>
+        <option value="student-services">Student Service</option>
+        <option value="other">Other / Event</option>
+       </select></label>
+       <label>City<select id="lst-city" required>
+        <option value="navi-mumbai">Navi Mumbai</option>
+        <option value="mumbai">Mumbai</option>
+        <option value="pune">Pune</option>
+        <option value="bengaluru">Bengaluru</option>
+        <option value="delhi">Delhi</option>
+       </select></label>
+       <label>Locality / Area<input type="text" id="lst-locality" maxlength="120" required placeholder="e.g., Kharghar · Sector 33"></label>
+       <label>Nearby colleges<input type="text" id="lst-colleges" maxlength="240" placeholder="e.g., NMIMS, DY Patil"></label>
+       <label class="portal-span">Full address<input type="text" id="lst-address" maxlength="300" required placeholder="Building, street, landmark, PIN"></label>
+       <label>Price (INR)<input type="number" id="lst-price" min="0" max="10000000" required placeholder="12000"></label>
+       <label>Price unit<select id="lst-unit">
+        <option value="per_month">Per month</option>
+        <option value="per_meal">Per meal</option>
+        <option value="per_day">Per day</option>
+        <option value="per_service">Per service</option>
+       </select></label>
+       <label>Security deposit (INR, optional)<input type="number" id="lst-deposit" min="0" max="10000000" placeholder="10000"></label>
+       <label>Availability status<select id="lst-availability">
+        <option value="available">Available</option>
+        <option value="limited">Limited Availability</option>
+        <option value="unavailable">Fully Occupied</option>
+        <option value="ask">Temporarily Unavailable / Ask</option>
+       </select></label>
+      </div>
+
+      <div id="lst-cat-housing" class="owner-cat-fields">
+       <p class="eyebrow">Hostel &amp; PG details</p>
+       <div class="portal-fields">
+        <label>Room &amp; sharing options<input type="text" id="meta-room-types" maxlength="160" placeholder="e.g., Single, Twin, Triple sharing"></label>
+        <label>AC / Non-AC<input type="text" id="meta-ac" maxlength="80" placeholder="e.g., Both AC & Non-AC"></label>
+        <label>Food included?<input type="text" id="meta-food" maxlength="80" placeholder="e.g., Breakfast & dinner included"></label>
+        <label>Available beds / rooms<input type="text" id="meta-facilities" maxlength="120" placeholder="e.g., 4 twin beds open from next month"></label>
+       </div>
+      </div>
+
+      <div id="lst-cat-food" class="owner-cat-fields" hidden>
+       <p class="eyebrow">Mess &amp; tiffin details</p>
+       <div class="portal-fields">
+        <label>Veg / Non-veg options<input type="text" id="meta-diet" maxlength="80" placeholder="e.g., Pure veg / Both"></label>
+        <label>Meal timings<input type="text" id="meta-timings" maxlength="120" placeholder="e.g., Lunch 12–2:30 PM, Dinner 7:30–10 PM"></label>
+        <label>Delivery / Pickup<input type="text" id="meta-delivery" maxlength="120" placeholder="e.g., Delivery & dine-in"></label>
+        <label>Trial meal available?<input type="text" id="meta-trial" maxlength="80" placeholder="e.g., Yes, ₹120 trial"></label>
+       </div>
+      </div>
+
+      <div id="lst-cat-services" class="owner-cat-fields" hidden>
+       <p class="eyebrow">Service details</p>
+       <div class="portal-fields">
+        <label>Service type<input type="text" id="meta-service-type" maxlength="120" placeholder="e.g., Laundry, Printing, Study cafe"></label>
+        <label>Operating hours<input type="text" id="meta-hours" maxlength="120" placeholder="e.g., 9 AM – 9 PM daily"></label>
+       </div>
+      </div>
+
+      <fieldset class="portal-photo-fieldset">
+       <legend>Amenities &amp; Facilities (select all that apply)</legend>
+       <div id="lst-amenity-picker" class="amenity-picker-grid"></div>
+       <label>Extra amenity notes (optional, comma-separated)<input type="text" id="lst-amenities" maxlength="500" placeholder="e.g., Biometric gate, terrace seating"></label>
+      </fieldset>
+
+      <label>Description<textarea id="lst-description" rows="4" maxlength="2000" required placeholder="Describe your property or service clearly for students…"></textarea></label>
+      <label>House rules / policies (one per line, optional)<textarea id="lst-rules" rows="3" maxlength="1500" placeholder="Quiet hours after 11 PM&#10;30-day notice period"></textarea></label>
+
+      <fieldset class="portal-photo-fieldset">
+       <legend>Listing photos (up to 6)</legend>
+       <div class="portal-actions">
+        <input type="file" id="lst-photo-input" accept="image/jpeg,image/png,image/webp">
+        <button type="button" class="outline" id="lst-photo-upload">Upload photo</button>
+       </div>
+       <p id="lst-photo-status" class="portal-help" role="status"></p>
+       <div id="lst-photo-list" class="portal-list"></div>
+      </fieldset>
+
+      <div class="portal-actions">
+       <button type="submit" class="primary" id="lst-submit-btn">Save &amp; submit for review</button>
+       <button type="button" class="outline" id="lst-cancel-btn">Clear form</button>
+      </div>
+     </form>
+    </section>
+
+    <section class="portal-panel">
+     <div class="portal-section-head">
+      <div><p class="eyebrow">Your catalog</p><h3>Saved &amp; published listings</h3></div>
+     </div>
+     <div id="owner-listings-list" class="owner-listing-grid"></div>
+    </section>
+   </section>
+
+   <section id="owner-panel-availability" class="portal-panel" data-owner-panel="availability" hidden>
+    <div class="portal-section-head">
+     <div>
+      <p class="eyebrow">Quick controls</p>
+      <h3>Availability &amp; active status</h3>
+      <p class="portal-help">Update availability status on approved listings immediately without losing approval or waiting for re-review.</p>
+     </div>
     </div>
-   </div>
-  </section>
+    <div id="owner-availability-list" class="portal-list"></div>
+   </section>
+
+   <section id="owner-panel-enquiries" class="portal-panel" data-owner-panel="enquiries" hidden>
+    <div class="portal-section-head">
+     <div>
+      <p class="eyebrow">Central inbox</p>
+      <h3>Routed enquiries</h3>
+      <p class="portal-help">RAVY routes student requests here using reference codes without exposing private student contact details unnecessarily.</p>
+     </div>
+     <button type="button" class="outline" id="own-enq-refresh">Refresh</button>
+    </div>
+    <div id="owner-enquiries-list" class="portal-list"></div>
+   </section>
+
+   <section id="owner-panel-analytics" class="portal-panel" data-owner-panel="analytics" hidden>
+    <div class="portal-section-head">
+     <div>
+      <p class="eyebrow">Live metrics</p>
+      <h3>Account analytics</h3>
+      <p class="portal-help">All numbers reflect live database records for your owner account.</p>
+     </div>
+    </div>
+    <div class="portal-stats">
+     <article class="portal-stat-card"><p class="eyebrow">Live listings</p><p class="portal-stat-value tabular" id="an-live">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">Enquiries received</p><p class="portal-stat-value tabular" id="an-enq-total">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">Marked available</p><p class="portal-stat-value tabular" id="an-enq-avail">0</p></article>
+     <article class="portal-stat-card"><p class="eyebrow">Closed / handled</p><p class="portal-stat-value tabular" id="an-enq-closed">0</p></article>
+    </div>
+   </section>
+  </div>
  </section>
 </main>
 <footer class="wrap sitefoot portal-foot"><p>RAVY · Owner Portal</p><a href="/">Back to marketplace</a></footer>

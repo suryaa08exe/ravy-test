@@ -695,6 +695,130 @@ async function createClient(mode) {
     }
   };
 
+  const makeRefCode = prefix => `${prefix}-${Date.now().toString(36).toUpperCase().slice(-5)}${Math.random().toString(36).toUpperCase().slice(2, 5)}`;
+
+  const createBookingRequest = async (input = {}) => {
+    const u = requiredUser();
+    const id = crypto.randomUUID();
+    const refCode = makeRefCode('BK');
+    const path = `bookingRequests/${id}`;
+    const payload = {
+      studentId: u.uid,
+      studentName: sanitizeStr(input.studentName || u.displayName || (u.email ? u.email.split('@')[0] : 'Student'), 100) || 'Student',
+      studentEmail: sanitizeStr(u.email || '', 254),
+      studentPhone: sanitizeStr(input.studentPhone || '', 20),
+      listingId: sanitizeStr(input.listingId || '', 128),
+      listingTitle: sanitizeStr(input.listingTitle || 'Listing', 160),
+      listingCity: sanitizeStr(input.listingCity || '', 40),
+      listingCategory: sanitizeStr(input.listingCategory || '', 40),
+      ownerId: sanitizeStr(input.ownerId || '', 128),
+      roomType: sanitizeStr(input.roomType || '', 120),
+      moveInDate: sanitizeStr(input.moveInDate || '', 40),
+      message: sanitizeStr(input.message || '', 1500),
+      refCode,
+      status: 'pending',
+      statusNote: 'Request received by RAVY. We will confirm availability and follow up.',
+      assignedTo: '',
+      statusHistory: [{ status: 'pending', at: new Date().toISOString(), by: 'system', note: 'Booking request submitted' }],
+    };
+    if (!payload.listingId) throw new Error('Missing listing reference.');
+    try {
+      await f.setDoc(f.doc(firestore, 'bookingRequests', id), {
+        ...payload,
+        createdAt: f.serverTimestamp(),
+        updatedAt: f.serverTimestamp(),
+      });
+      await f.setDoc(userDoc(u.uid, 'notifications', `bk-${id.slice(0, 12)}`), {
+        title: `Booking request sent (${refCode})`,
+        body: `Your request for ${payload.listingTitle} is pending review by RAVY.`,
+        type: 'booking',
+        link: '/student/bookings',
+        read: false,
+        createdAt: f.serverTimestamp(),
+      }).catch(() => {});
+      return { id, ...payload, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  };
+
+  const createEnquiry = async (input = {}) => {
+    const u = requiredUser();
+    const id = crypto.randomUUID();
+    const refCode = makeRefCode('ENQ');
+    const path = `enquiries/${id}`;
+    const msg = sanitizeStr(input.message || '', 1500);
+    if (msg.length < 3) throw new Error('Please write a short message describing your enquiry.');
+    const payload = {
+      studentId: u.uid,
+      studentName: sanitizeStr(input.studentName || u.displayName || (u.email ? u.email.split('@')[0] : 'Student'), 100) || 'Student',
+      studentEmail: sanitizeStr(u.email || '', 254),
+      studentPhone: sanitizeStr(input.studentPhone || '', 20),
+      listingId: sanitizeStr(input.listingId || '', 128),
+      listingTitle: sanitizeStr(input.listingTitle || 'Listing', 160),
+      listingCity: sanitizeStr(input.listingCity || '', 40),
+      listingCategory: sanitizeStr(input.listingCategory || '', 40),
+      ownerId: sanitizeStr(input.ownerId || '', 128),
+      subject: sanitizeStr(input.subject || 'General enquiry', 160),
+      message: msg,
+      refCode,
+      status: 'new',
+      statusNote: 'Enquiry received by RAVY. Our team will contact the owner and update you.',
+      assignedTo: '',
+      forwardedToOwner: false,
+      statusHistory: [{ status: 'new', at: new Date().toISOString(), by: 'system', note: 'Enquiry submitted' }],
+    };
+    if (!payload.listingId) throw new Error('Missing listing reference.');
+    try {
+      await f.setDoc(f.doc(firestore, 'enquiries', id), {
+        ...payload,
+        createdAt: f.serverTimestamp(),
+        updatedAt: f.serverTimestamp(),
+      });
+      await f.setDoc(userDoc(u.uid, 'notifications', `enq-${id.slice(0, 12)}`), {
+        title: `Enquiry submitted (${refCode})`,
+        body: `Your enquiry for ${payload.listingTitle} is now tracked in your dashboard.`,
+        type: 'enquiry',
+        link: '/student/enquiries',
+        read: false,
+        createdAt: f.serverTimestamp(),
+      }).catch(() => {});
+      return { id, ...payload, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  };
+
+  const createReport = async (input = {}) => {
+    const u = requiredUser();
+    const id = crypto.randomUUID();
+    const path = `reports/${id}`;
+    const reason = sanitizeStr(input.reason || '', 120);
+    if (reason.length < 2) throw new Error('Please choose a reason for reporting this listing.');
+    const payload = {
+      reporterId: u.uid,
+      reporterEmail: sanitizeStr(u.email || '', 254),
+      listingId: sanitizeStr(input.listingId || '', 128),
+      listingTitle: sanitizeStr(input.listingTitle || 'Listing', 160),
+      reason,
+      details: sanitizeStr(input.details || '', 1500),
+      status: 'open',
+      resolutionNote: '',
+      resolvedBy: '',
+    };
+    if (!payload.listingId) throw new Error('Missing listing reference.');
+    try {
+      await f.setDoc(f.doc(firestore, 'reports', id), {
+        ...payload,
+        createdAt: f.serverTimestamp(),
+        updatedAt: f.serverTimestamp(),
+      });
+      return { id, ...payload, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  };
+
   const uploadStudentAvatar = async (file) => {
     const u = requiredUser();
     if (!file) throw new Error('Select an image file first.');
@@ -856,6 +980,170 @@ async function createClient(mode) {
     return { url: URL.createObjectURL(blob), contentType: blob.type || '' };
   };
 
+  // --- Owner Listing Management & Routed Enquiries ---
+  const listOwnerListings = async () => {
+    const u = requiredUser();
+    try {
+      const q = f.query(f.collection(firestore, 'ravy_listings'), f.where('owner_id', '==', u.uid), f.limit(100));
+      const snap = await f.getDocs(q);
+      return snap.docs.map(docRow).sort(sortByTimeDesc('updated_at', 'created_at'));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.LIST, 'ravy_listings');
+    }
+  };
+
+  const sanitizeAmenities = (raw) => {
+    const items = Array.isArray(raw)
+      ? raw
+      : String(raw || '').split(/[,\n]+/);
+    return [...new Set(items.map(s => String(s).replace(/,/g, ' ').trim().slice(0, 80)).filter(Boolean))].slice(0, 30);
+  };
+
+  const saveOwnerListing = async (input = {}) => {
+    const u = requiredUser();
+    const id = (input.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.id))
+      ? input.id
+      : crypto.randomUUID();
+    const path = `ravy_listings/${id}`;
+    const validUnits = new Set(['per_month', 'per_meal', 'per_day', 'per_service']);
+    const validAvail = new Set(['ask', 'available', 'limited', 'unavailable']);
+    const price = Number(input.price_inr);
+    if (!Number.isFinite(price) || price < 0 || price > 10000000) throw new Error('Enter a valid price in INR.');
+    const depositRaw = input.deposit_inr === '' || input.deposit_inr == null ? null : Number(input.deposit_inr);
+    const deposit = depositRaw !== null && Number.isFinite(depositRaw) && depositRaw >= 0 && depositRaw <= 10000000 ? depositRaw : null;
+    const businessName = sanitizeStr(input.business_name, 120);
+    const locality = sanitizeStr(input.locality, 120);
+    const address = sanitizeStr(input.address, 300);
+    const description = sanitizeStr(input.description, 2000);
+    if (businessName.length < 2) throw new Error('Business name must be at least 2 characters.');
+    if (locality.length < 2) throw new Error('Enter the locality or area.');
+    if (address.length < 5) throw new Error('Enter the full street address.');
+    if (description.length < 10) throw new Error('Write at least 10 characters describing your listing.');
+
+    const meta = {};
+    if (input.meta && typeof input.meta === 'object') {
+      for (const [k, v] of Object.entries(input.meta)) {
+        const key = sanitizeStr(k, 40);
+        const val = typeof v === 'boolean' ? v : sanitizeStr(String(v ?? ''), 160);
+        if (key && val !== '') meta[key] = val;
+      }
+    }
+
+    const photoPaths = Array.isArray(input.photo_paths)
+      ? [...new Set(input.photo_paths.filter(p => typeof p === 'string' && p.startsWith(`${u.uid}/${id}/`)))].slice(0, 6)
+      : [];
+
+    const payload = {
+      id,
+      owner_id: u.uid,
+      business_name: businessName,
+      category: normalizeCategory(input.category),
+      city: normalizeCity(input.city),
+      locality,
+      address,
+      price_inr: Math.round(price),
+      price_unit: validUnits.has(input.price_unit) ? input.price_unit : 'per_month',
+      deposit_inr: deposit,
+      nearby_colleges: sanitizeStr(input.nearby_colleges || '', 240),
+      rules: sanitizeStr(input.rules || '', 1500),
+      meta,
+      amenities: sanitizeAmenities(input.amenities),
+      description,
+      availability: validAvail.has(input.availability) ? input.availability : 'ask',
+      active: input.active !== false,
+      status: 'pending',
+      review_note: null,
+      photo_paths: photoPaths,
+      updated_at: f.serverTimestamp(),
+    };
+
+    try {
+      const ref = f.doc(firestore, 'ravy_listings', id);
+      const snap = await f.getDoc(ref);
+      if (snap.exists()) {
+        await f.updateDoc(ref, payload);
+        await f.deleteDoc(f.doc(firestore, 'ravy_public_listings', id)).catch(() => {});
+      } else {
+        await f.setDoc(ref, { ...payload, created_at: f.serverTimestamp() });
+      }
+      const saved = await f.getDoc(ref);
+      return docRow(saved) || { ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  };
+
+  const updateOwnerListingAvailability = async (id, { availability, active } = {}) => {
+    const u = requiredUser();
+    const validAvail = new Set(['ask', 'available', 'limited', 'unavailable']);
+    const path = `ravy_listings/${id}`;
+    try {
+      const ref = f.doc(firestore, 'ravy_listings', id);
+      const snap = await f.getDoc(ref);
+      if (!snap.exists()) throw new Error('Listing not found.');
+      const cur = snap.data();
+      if (cur.owner_id !== u.uid) throw new Error('Not authorized.');
+      const nextAvail = validAvail.has(availability) ? availability : cur.availability;
+      const nextActive = typeof active === 'boolean' ? active : (cur.active !== false);
+      const patch = { availability: nextAvail, active: nextActive, updated_at: f.serverTimestamp() };
+      await f.updateDoc(ref, patch);
+      const pubRef = f.doc(firestore, 'ravy_public_listings', id);
+      if (cur.status === 'approved' && nextActive) {
+        await f.updateDoc(pubRef, { availability: nextAvail, updated_at: f.serverTimestamp() }).catch(() => {});
+      } else if (cur.status === 'approved' && !nextActive) {
+        await f.deleteDoc(pubRef).catch(() => {});
+      }
+      const refreshed = await f.getDoc(ref);
+      return docRow(refreshed);
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
+  const uploadListingPhoto = async (listingId, file) => {
+    const u = requiredUser();
+    if (!file) throw new Error('Select an image file first.');
+    const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+    const ext = extMap[file.type];
+    if (!ext) throw new Error('Only JPG, PNG, or WebP images are supported.');
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw new Error('Photo must be under 5 MB.');
+    const storageAPI = await loadStorageSdk();
+    const storage = storageAPI.getStorage(app);
+    const filename = `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+    const photoPath = `${u.uid}/${listingId}/${filename}`;
+    await storageAPI.uploadBytes(storageAPI.ref(storage, `ravy-listing-photos/${photoPath}`), file, { contentType: file.type });
+    return { photoPath, name: file.name };
+  };
+
+  const listOwnerEnquiries = async () => {
+    const u = requiredUser();
+    try {
+      const q = f.query(f.collection(firestore, 'ravy_enquiries'), f.where('owner_id', '==', u.uid), f.limit(100));
+      const snap = await f.getDocs(q);
+      return snap.docs.map(docRow).sort(sortByTimeDesc('updated_at', 'created_at'));
+    } catch {
+      return [];
+    }
+  };
+
+  const respondOwnerEnquiry = async (id, { status, owner_response = '' }) => {
+    requiredUser();
+    const allowed = ['new', 'contacted', 'available', 'unavailable', 'closed'];
+    if (!allowed.includes(status)) throw new Error('Invalid status');
+    const path = `ravy_enquiries/${id}`;
+    try {
+      await f.updateDoc(f.doc(firestore, 'ravy_enquiries', id), {
+        status,
+        owner_response: sanitizeStr(owner_response, 1000),
+        updated_at: f.serverTimestamp(),
+      });
+      const snap = await f.getDoc(f.doc(firestore, 'ravy_enquiries', id));
+      return docRow(snap);
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
   // --- Admin Operations ---
   const safeGetDocs = async (collectionName, max = 200) => {
     try {
@@ -884,13 +1172,15 @@ async function createClient(mode) {
 
   const adminOverviewStats = async () => {
     requiredUser();
-    const [applications, listings, publicListings, users, enquiries, bookings] = await Promise.all([
+    const [applications, listings, publicListings, users, ownerEnquiries, studentEnquiries, bookings, reports] = await Promise.all([
       safeGetDocs('ownerApplications', 250),
       safeGetDocs('ravy_listings', 250),
       safeGetDocs('ravy_public_listings', 250),
       safeGetDocs('users', 250),
       safeGetDocs('ravy_enquiries', 250),
+      safeGetDocs('enquiries', 250),
       safeGetDocs('bookingRequests', 250),
+      safeGetDocs('reports', 250),
     ]);
     const students = users.filter(u => u.role === 'student');
     return {
@@ -899,8 +1189,13 @@ async function createClient(mode) {
       totalApplications: applications.length,
       pendingListings: listings.filter(l => l.status === 'pending').length,
       approvedListings: publicListings.length,
+      totalListings: listings.length,
       totalStudents: students.length,
-      openEnquiries: enquiries.filter(e => e.status === 'new').length + bookings.filter(b => b.status !== 'closed').length,
+      newEnquiries: studentEnquiries.filter(e => !['closed', 'booked', 'not_converted'].includes(e.status)).length + ownerEnquiries.filter(e => e.status === 'new').length,
+      openEnquiries: studentEnquiries.filter(e => !['closed', 'booked', 'not_converted'].includes(e.status)).length + bookings.filter(b => !['completed', 'cancelled'].includes(b.status)).length,
+      activeBookings: bookings.filter(b => ['pending', 'contacted', 'visit_scheduled'].includes(b.status)).length,
+      confirmedBookings: bookings.filter(b => ['confirmed', 'completed'].includes(b.status)).length,
+      openReports: reports.filter(r => ['open', 'reviewing'].includes(r.status)).length,
     };
   };
 
@@ -935,16 +1230,33 @@ async function createClient(mode) {
       if (qTerm) {
         rows = rows.filter(r => [r.fullName, r.displayName, r.email, r.college, r.city, r.course].join(' ').toLowerCase().includes(qTerm));
       }
+    } else if (kind === 'bookings') {
+      rows = await safeGetDocs('bookingRequests', 200);
+      rows.sort(sortByTimeDesc('createdAt'));
+      if (status) rows = rows.filter(r => r.status === status);
+      if (qTerm) {
+        rows = rows.filter(r => [r.refCode, r.studentName, r.studentEmail, r.listingTitle, r.status].join(' ').toLowerCase().includes(qTerm));
+      }
     } else if (kind === 'enquiries') {
-      const [legacyEnq, bookingReqs] = await Promise.all([
+      const [studentEnq, legacyEnq] = await Promise.all([
+        safeGetDocs('enquiries', 200),
         safeGetDocs('ravy_enquiries', 200),
-        safeGetDocs('bookingRequests', 200),
       ]);
       rows = [
-        ...bookingReqs.map(b => ({ ...b, sourceType: 'booking' })),
-        ...legacyEnq.map(e => ({ ...e, sourceType: 'enquiry' })),
+        ...studentEnq.map(e => ({ ...e, sourceType: 'student_enquiry' })),
+        ...legacyEnq.map(e => ({ ...e, sourceType: 'owner_routed' })),
       ].sort(sortByTimeDesc('createdAt', 'created_at'));
       if (status) rows = rows.filter(r => r.status === status);
+      if (qTerm) {
+        rows = rows.filter(r => [r.refCode, r.studentName, r.listingTitle, r.message, r.summary].join(' ').toLowerCase().includes(qTerm));
+      }
+    } else if (kind === 'reports') {
+      rows = await safeGetDocs('reports', 200);
+      rows.sort(sortByTimeDesc('createdAt'));
+      if (status) rows = rows.filter(r => r.status === status);
+      if (qTerm) {
+        rows = rows.filter(r => [r.listingTitle, r.reason, r.details, r.reporterEmail].join(' ').toLowerCase().includes(qTerm));
+      }
     } else if (kind === 'auditLogs') {
       rows = await safeGetDocs('adminAuditLogs', 200);
       rows.sort(sortByTimeDesc('createdAt'));
@@ -1027,7 +1339,7 @@ async function createClient(mode) {
         updated_at: f.serverTimestamp(),
       });
       if (status === 'approved') {
-        await f.setDoc(pubRef, {
+        const pubPayload = {
           id: data.id,
           business_name: data.business_name,
           category: data.category,
@@ -1041,7 +1353,12 @@ async function createClient(mode) {
           availability: data.availability,
           photo_paths: [],
           updated_at: f.serverTimestamp(),
-        });
+        };
+        if (data.deposit_inr != null) pubPayload.deposit_inr = data.deposit_inr;
+        if (data.nearby_colleges) pubPayload.nearby_colleges = data.nearby_colleges;
+        if (data.rules) pubPayload.rules = data.rules;
+        if (data.meta && typeof data.meta === 'object') pubPayload.meta = data.meta;
+        await f.setDoc(pubRef, pubPayload);
       } else {
         await f.deleteDoc(pubRef).catch(() => {});
       }
@@ -1051,6 +1368,129 @@ async function createClient(mode) {
         action: status,
         note: reviewNote,
       });
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
+  const adminUpdateBooking = async (id, { status, statusNote = '', assignedTo = '' }) => {
+    const u = requiredUser();
+    const allowed = ['pending', 'contacted', 'visit_scheduled', 'confirmed', 'cancelled', 'completed'];
+    if (!allowed.includes(status)) throw new Error('Invalid booking status.');
+    const path = `bookingRequests/${id}`;
+    try {
+      const ref = f.doc(firestore, 'bookingRequests', id);
+      const snap = await f.getDoc(ref);
+      if (!snap.exists()) throw new Error('Booking request not found.');
+      const cur = snap.data();
+      const history = Array.isArray(cur.statusHistory) ? [...cur.statusHistory] : [];
+      history.push({ status, at: new Date().toISOString(), by: u.email || u.uid, note: sanitizeStr(statusNote, 300) });
+      await f.updateDoc(ref, {
+        status,
+        statusNote: sanitizeStr(statusNote, 1000),
+        assignedTo: sanitizeStr(assignedTo || cur.assignedTo || '', 254),
+        statusHistory: history.slice(-40),
+        updatedAt: f.serverTimestamp(),
+      });
+      if (cur.studentId) {
+        await f.setDoc(userDoc(cur.studentId, 'notifications', `bkupd-${Date.now()}`), {
+          title: `Booking ${cur.refCode || ''} updated: ${status.replace(/_/g, ' ')}`,
+          body: sanitizeStr(statusNote || `Status updated for ${cur.listingTitle || 'your request'}.`, 500),
+          type: 'booking',
+          link: '/student/bookings',
+          read: false,
+          createdAt: f.serverTimestamp(),
+        }).catch(() => {});
+      }
+      await recordAuditLog({ targetType: 'bookingRequest', targetId: id, action: status, note: statusNote });
+      return docRow(await f.getDoc(ref));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
+  const adminUpdateEnquiry = async (id, { status, statusNote = '', assignedTo = '' }) => {
+    const u = requiredUser();
+    const allowed = ['new', 'assigned', 'owner_contacted', 'interested', 'visit_scheduled', 'negotiation', 'booked', 'not_converted', 'closed'];
+    if (!allowed.includes(status)) throw new Error('Invalid enquiry status.');
+    const path = `enquiries/${id}`;
+    try {
+      const ref = f.doc(firestore, 'enquiries', id);
+      const snap = await f.getDoc(ref);
+      if (!snap.exists()) throw new Error('Enquiry not found.');
+      const cur = snap.data();
+      const history = Array.isArray(cur.statusHistory) ? [...cur.statusHistory] : [];
+      history.push({ status, at: new Date().toISOString(), by: u.email || u.uid, note: sanitizeStr(statusNote, 300) });
+      await f.updateDoc(ref, {
+        status,
+        statusNote: sanitizeStr(statusNote, 1000),
+        assignedTo: sanitizeStr(assignedTo || cur.assignedTo || '', 254),
+        statusHistory: history.slice(-40),
+        updatedAt: f.serverTimestamp(),
+      });
+      if (cur.studentId) {
+        await f.setDoc(userDoc(cur.studentId, 'notifications', `enqupd-${Date.now()}`), {
+          title: `Enquiry ${cur.refCode || ''} updated: ${status.replace(/_/g, ' ')}`,
+          body: sanitizeStr(statusNote || `Status updated for ${cur.listingTitle || 'your enquiry'}.`, 500),
+          type: 'enquiry',
+          link: '/student/enquiries',
+          read: false,
+          createdAt: f.serverTimestamp(),
+        }).catch(() => {});
+      }
+      await recordAuditLog({ targetType: 'enquiry', targetId: id, action: status, note: statusNote });
+      return docRow(await f.getDoc(ref));
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  };
+
+  const adminForwardEnquiryToOwner = async ({ sourceType, sourceId, ownerId, refCode, listingId, listingTitle, summary }) => {
+    requiredUser();
+    if (!ownerId) throw new Error('This listing has no linked owner account yet.');
+    const id = crypto.randomUUID();
+    const path = `ravy_enquiries/${id}`;
+    try {
+      await f.setDoc(f.doc(firestore, 'ravy_enquiries', id), {
+        owner_id: sanitizeStr(ownerId, 128),
+        refCode: sanitizeStr(refCode || 'REF', 40),
+        sourceType: sourceType === 'booking' ? 'booking' : 'enquiry',
+        sourceId: sanitizeStr(sourceId || '', 128),
+        listingId: sanitizeStr(listingId || '', 128),
+        listingTitle: sanitizeStr(listingTitle || 'Listing', 160),
+        summary: sanitizeStr(summary || 'Student enquiry forwarded by RAVY. Please confirm availability.', 1000),
+        status: 'new',
+        owner_response: '',
+        created_at: f.serverTimestamp(),
+        updated_at: f.serverTimestamp(),
+      });
+      if (sourceType === 'enquiry' && sourceId) {
+        await f.updateDoc(f.doc(firestore, 'enquiries', sourceId), {
+          forwardedToOwner: true,
+          updatedAt: f.serverTimestamp(),
+        }).catch(() => {});
+      }
+      await recordAuditLog({ targetType: 'ownerEnquiry', targetId: id, action: 'forwarded', note: `Forwarded ${refCode}` });
+      return { id };
+    } catch (error) {
+      return handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  };
+
+  const adminResolveReport = async (id, { status, resolutionNote = '' }) => {
+    const u = requiredUser();
+    const allowed = ['open', 'reviewing', 'resolved', 'dismissed'];
+    if (!allowed.includes(status)) throw new Error('Invalid report status.');
+    const path = `reports/${id}`;
+    try {
+      await f.updateDoc(f.doc(firestore, 'reports', id), {
+        status,
+        resolutionNote: sanitizeStr(resolutionNote, 1000),
+        resolvedBy: u.email || u.uid,
+        updatedAt: f.serverTimestamp(),
+      });
+      await recordAuditLog({ targetType: 'report', targetId: id, action: status, note: resolutionNote });
+      return docRow(await f.getDoc(f.doc(firestore, 'reports', id)));
     } catch (error) {
       return handleFirestoreError(error, OperationType.UPDATE, path);
     }
@@ -1090,6 +1530,9 @@ async function createClient(mode) {
       markNotificationRead,
       listStudentBookings,
       listStudentEnquiries,
+      createBookingRequest,
+      createEnquiry,
+      createReport,
       uploadStudentAvatar,
       getStudentAvatarUrl,
     };
@@ -1116,12 +1559,22 @@ async function createClient(mode) {
     saveOwnerApplication,
     uploadOwnerDocument,
     getOwnerDocumentBlobUrl,
+    listOwnerListings,
+    saveOwnerListing,
+    updateOwnerListingAvailability,
+    uploadListingPhoto,
+    listOwnerEnquiries,
+    respondOwnerEnquiry,
     adminOverviewStats,
     adminList,
     getOwnerApplicationById,
     adminReviewOwnerApplication,
     getListing,
     adminReviewListing,
+    adminUpdateBooking,
+    adminUpdateEnquiry,
+    adminForwardEnquiryToOwner,
+    adminResolveReport,
     listingPhotoURL,
   };
 }
